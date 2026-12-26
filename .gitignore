@@ -365,3 +365,6 @@ FodyWeavers.xsd
 /MoneyManager/appsettings.Development.json
 /MoneyManager/appsettings.json
 /MoneyManager/appsettings.Development.json
+
+# Bootstrap CSS generated from NuGet during build
+/MoneyManager/wwwroot/css/vendor/bootstrap/

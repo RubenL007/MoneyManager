@@ -27,7 +27,7 @@
                                         ViewMode=@ViewModeEnum.Edit />
                 </div>
                 <div class="col">
-                    <ButtonComponent OnClick=@(x => {AddNewMonthSheetAsync(new() {Date = NewMonthSheetDate}); StateHasChanged();})
+                    <ButtonComponent OnClick="@(() => AddNewMonthSheetAsync(new() { Date = NewMonthSheetDate }))"
                                      ButtonType=@ButtonTypeEnum.Add
                                      ViewMode=@(MonthSheets.Any(x=>x.Date.Date.Month == NewMonthSheetDate.Month && x.Date.Date.Year == NewMonthSheetDate.Year) ? ViewModeEnum.View : ViewModeEnum.Edit) />
                 </div>

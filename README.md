@@ -9,7 +9,7 @@
 <br />
 
 <h4>Tech Stack</h4>
-<p>This server app is built using <strong>Blazor with .NET 6.0 (will update to 9.0 in the future), HTML, CSS, and MongoDB</strong> as its database.</p>
+<p>This server app is built using <strong>Blazor with .NET 10, HTML, CSS, and MongoDB</strong> as its database.</p>
 <p>It emphasizes <strong>componentization</strong>, making the codebase more efficient, easier to maintain, and scalable for future enhancements.</p>
 <br />
 

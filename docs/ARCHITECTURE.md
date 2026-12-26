@@ -23,7 +23,9 @@ Para executar localmente, confirma primeiro que [Program.cs](../MoneyManager/Pro
 dotnet run --project MoneyManager/MoneyManager.csproj
 ```
 
-**Validação já realizada.** A compilação local com dependências previamente restauradas terminou com 0 erros e 4 avisos. Não foram encontrados projetos de testes. A execução da interface, os dados e índices do MongoDB, a configuração no Azure e o isolamento entre utilizadores ficaram por validar. O [README](../README.md) descreve o alojamento e o plano de funcionalidades, mas algumas já estão implementadas.
+**Validação já realizada.** Com o SDK 11.0.100 e o runtime ASP.NET Core 10.0.15, Debug e Release compilaram com 0 erros e 0 avisos. Em desenvolvimento com configuração fictícia, os scripts do Blazor e do Radzen responderam com HTTP 200. Não foram encontrados projetos de testes. A execução da interface, os dados e índices do MongoDB, a configuração no Azure e o isolamento entre utilizadores ficaram por validar. O [README](../README.md) descreve o alojamento e o plano de funcionalidades, mas algumas já estão implementadas.
+
+O alvo `CopyBootstrapStyles` copia o CSS e o mapa do pacote NuGet Bootstrap para `wwwroot/css/vendor/bootstrap/` durante a compilação. Esta pasta é ignorada pelo Git. Para validar uma atualização, publicar numa pasta vazia, confirmar que existe um único `bootstrap.min.css` e comparar o seu conteúdo com o do pacote. Verificar no navegador se a página principal e a página de erro carregam o CSS atualizado após uma nova compilação com a cache ativa.
 
 ## Mapa do código
 
@@ -38,6 +40,6 @@ dotnet run --project MoneyManager/MoneyManager.csproj
 | Datas e estado de uma subscrição | [SubscriptionModel.cs](../MoneyManager/Data/Models/Subscriptions/SubscriptionModel.cs) |
 | Contratos, modelos e persistência | [Interface](../MoneyManager/Data/Interface), [Models](../MoneyManager/Data/Models) e [Services](../MoneyManager/Data/Services) |
 
-A aplicação é um monólito Blazor Server em .NET 6 com Radzen e Bootstrap. Os serviços de negócio têm duração `Scoped`. O cliente MongoDB é um `Singleton`. Os serviços consultam diretamente as coleções do MongoDB. O projeto também inclui ClosedXML para Excel.
+A aplicação é um monólito Blazor Server em .NET 10 com Radzen e Bootstrap. Os serviços de negócio têm duração `Scoped`. O cliente MongoDB é um `Singleton`. Os serviços consultam diretamente as coleções do MongoDB. O projeto também inclui ClosedXML para Excel.
 
 As coleções referidas no código são `Accounts`, `Balances`, `Categories`, `Configurations`, `Investments`, `MonthsSheets`, `Sellers` e `Subscriptions`. Atenção à grafia **`MonthsSheets`** ao consultar documentos ou preparar índices.

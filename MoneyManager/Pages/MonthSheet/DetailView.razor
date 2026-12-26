@@ -9,11 +9,25 @@
 @inject IAccount accountService
 @inject NavigationManager navigationManager
 
+@if (message is not null)
+{
+    <p role="alert">@message</p>
+}
+@if (!loaded)
+{
+    if (message is null)
+    {
+        <p role="status">Loading month sheet...</p>
+    }
+    return;
+}
+
+<fieldset disabled="@busy">
 <CardComponent>
     <DefaultHeaderComponent Title=@MonthSheet.Date.ToString("Y")
                             EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
-                            SaveOnClick=@(x => UpdateMonthSheetAsync())
-                            DeleteOnClick=@(x => DeleteMonthSheetAsync())
+                            SaveOnClick=@(x => SaveChangesAsync(delete: false))
+                            DeleteOnClick=@(x => SaveChangesAsync(delete: true))
                             ViewMode=@ViewMode>
         <ExtraRightContent>
             <AutoExportButton Data=@(new List<MonthSheetModel> { MonthSheet } ) />
@@ -173,6 +187,8 @@ else
     <h4>No Categories added.</h4>
 }
 
+</fieldset>
+
 @code {
     #region Parameters
     [Parameter] public string? MonthDate { get; set; }
@@ -200,33 +216,26 @@ else
     public ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
-    #region Task OnInitializedAsync()
+    private bool loaded;
+    private bool busy;
+    private string? message;
+
     protected override async Task OnInitializedAsync()
     {
-        await GetDataAsync(MonthSheetId);
+        var sheet = await monthSheetService.GetMonthSheetAsync(MonthSheetId);
+        if (sheet is null)
+        {
+            message = "Month sheet not found.";
+            return;
+        }
+
+        MonthSheet = sheet;
+        Categories = await categoryService.SearchCategoriesAsync();
+        Sellers = await sellerService.SearchSellersAsync();
+        Accounts = await accountService.SearchAccountsAsync();
         await FillDonutChartData();
-        await SearchCategories();
-        await SearchSellers();
-        await SearchAccounts();
-        await base.OnInitializedAsync();
+        loaded = true;
     }
-    #endregion
-
-    #region Task GetDataAsync(Guid id)
-    private async Task GetDataAsync(Guid id)
-    {
-        MonthSheet = monthSheetService.GetMonthSheet(MonthSheetId);
-        await Task.CompletedTask;
-    }
-    #endregion
-
-    #region Task SearchCategories()
-    private async Task SearchCategories()
-    {
-        Categories = categoryService.SearchCategories();
-        await Task.CompletedTask;
-    }
-    #endregion
 
     #region AddNewCategory(CategoryModel categoryToAdd)
     private void AddNewCategory(CategoryModel categoryToAdd)
@@ -242,25 +251,35 @@ else
     }
     #endregion
 
-    #region UpdateMonthSheetAsync()
-    private async Task UpdateMonthSheetAsync()
+    private async Task SaveChangesAsync(bool delete)
     {
-        monthSheetService.UpdateMonthSheet(MonthSheet);
-        await FillDonutChartData();
-        StateHasChanged();
-        ViewMode = ViewModeEnum.View;
-        await Task.CompletedTask;
-    }
-    #endregion
+        if (busy) return;
+        busy = true;
+        try
+        {
+            var success = delete
+                ? await monthSheetService.DeleteMonthSheetAsync(MonthSheet)
+                : await monthSheetService.UpdateMonthSheetAsync(MonthSheet);
+            if (!success)
+            {
+                message = "This sheet changed or was deleted. Your changes were not saved. Copy your edits before reloading.";
+                return;
+            }
 
-    #region DeleteMonthSheetAsync()
-    private async Task DeleteMonthSheetAsync()
-    {
-        monthSheetService.DeleteMonthSheet(MonthSheet.Id);
-        navigationManager.NavigateTo("/Monthsheets");
-        await Task.CompletedTask;
+            if (delete)
+            {
+                navigationManager.NavigateTo("/Monthsheets");
+                return;
+            }
+
+            await FillDonutChartData();
+            ViewMode = ViewModeEnum.View;
+        }
+        finally
+        {
+            busy = false;
+        }
     }
-    #endregion
 
     #region AddNewExpense()
     public void AddNewExpense(CategoryModel cat)
@@ -269,23 +288,6 @@ else
         StateHasChanged();
     }
     #endregion
-
-    #region Task SearchSellers()
-    private async Task SearchSellers()
-    {
-        Sellers = sellerService.SearchSellers();
-        await Task.CompletedTask;
-    }
-    #endregion
-
-    #region Task SearchAccounts()
-    private async Task SearchAccounts()
-    {
-        Accounts = accountService.SearchAccounts();
-        await Task.CompletedTask;
-    }
-    #endregion
-
 
     #region Fill Charts
     private async Task FillDonutChartData()

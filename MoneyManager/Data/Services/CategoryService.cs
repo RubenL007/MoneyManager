@@ -70,16 +70,11 @@ namespace MoneyManager.Data.Services
         }
         #endregion
 
-        #region List<CategoryModel> SearchCategories()
-        public List<CategoryModel> SearchCategories()
+        public async Task<List<CategoryModel>> SearchCategoriesAsync(CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            var cenas =  _categoriesCollection.Find(c => c.UserId == userId)
-                                        .ToList();
-            return cenas;
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            return await _categoriesCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
         }
-        #endregion
 
         #region DeleteCategory(Guid id)
         public string DeleteCategory(Guid id)

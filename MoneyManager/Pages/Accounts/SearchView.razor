@@ -55,7 +55,7 @@
     #region Task SearchAccounts()
     private async Task SearchAccounts()
     {
-        Accounts = accountService.SearchAccounts();
+        Accounts = await accountService.SearchAccountsAsync();
         StateHasChanged();
         await Task.CompletedTask;
     }

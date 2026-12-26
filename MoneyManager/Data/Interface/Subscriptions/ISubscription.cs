@@ -7,7 +7,7 @@ namespace MoneyManager.Data.Interface.Subscriptions
         string CreateSubscription(SubscriptionModel Subscription);
         string UpdateSubscription(SubscriptionModel Subscription);
         SubscriptionModel GetSubscription(Guid id);
-        List<SubscriptionModel> SearchSubscriptions();
+        Task<List<SubscriptionModel>> SearchSubscriptionsAsync(CancellationToken cancellationToken = default);
         string DeleteSubscription(Guid id);
 
     }

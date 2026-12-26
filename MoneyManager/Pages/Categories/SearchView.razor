@@ -56,7 +56,7 @@
     #region Task SearchCategories()
     private async Task SearchCategories()
     {
-        Categories = categoryService.SearchCategories();
+        Categories = await categoryService.SearchCategoriesAsync();
         StateHasChanged();
         await Task.CompletedTask;
     }

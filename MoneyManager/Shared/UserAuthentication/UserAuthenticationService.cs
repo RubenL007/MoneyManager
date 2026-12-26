@@ -20,7 +20,18 @@ namespace MoneyManager.Shared.UserAuthentication
                 throw new UnauthorizedAccessException("Authentication state is not available.");
             }
 
-            var identity = state.GetAwaiter().GetResult().User.Identity as ClaimsIdentity;
+            return RequireUserId(state.GetAwaiter().GetResult().User);
+        }
+
+        public async Task<string> GetCurrentUserIdAsync()
+        {
+            var state = await _authenticationStateAsync.GetAuthenticationStateAsync();
+            return RequireUserId(state.User);
+        }
+
+        private static string RequireUserId(ClaimsPrincipal user)
+        {
+            var identity = user.Identity as ClaimsIdentity;
             if (identity?.IsAuthenticated != true)
             {
                 throw new UnauthorizedAccessException("Authentication is required.");

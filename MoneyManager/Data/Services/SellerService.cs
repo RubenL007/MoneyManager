@@ -70,15 +70,11 @@ namespace MoneyManager.Data.Services
         }
         #endregion
 
-        #region List<SellerModel> SearchSellers()
-        public List<SellerModel> SearchSellers()
+        public async Task<List<SellerModel>> SearchSellersAsync(CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            return _sellersCollection.Find(s => s.UserId == userId)
-                                     .ToList();
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            return await _sellersCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
         }
-        #endregion
 
         #region DeleteSeller(Guid id)
         public string DeleteSeller(Guid id)

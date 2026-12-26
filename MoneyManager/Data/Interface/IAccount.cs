@@ -7,7 +7,7 @@ namespace MoneyManager.Data.Interface
         string CreateAccount(AccountModel account);
         string UpdateAccount(AccountModel account);
         AccountModel GetAccount(Guid id);
-        List<AccountModel> SearchAccounts();
+        Task<List<AccountModel>> SearchAccountsAsync(CancellationToken cancellationToken = default);
         string DeleteAccount(Guid id);
     }
 }

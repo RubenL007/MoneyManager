@@ -119,7 +119,7 @@
     #region Task SearchCategories()
     private async Task SearchCategories()
     {
-        List<CategoryModel> categoriesBase = categoryService.SearchCategories();
+        List<CategoryModel> categoriesBase = await categoryService.SearchCategoriesAsync();
         Categories.Clear();
         foreach (var catBase in categoriesBase)
         {
@@ -138,7 +138,7 @@
     #region Task SearchAccounts()
     private async Task SearchAccounts()
     {
-        Accounts = accountService.SearchAccounts();
+        Accounts = await accountService.SearchAccountsAsync();
         await Task.CompletedTask;
     }
     #endregion
@@ -146,7 +146,7 @@
     #region Task SearchSellers()
     private async Task SearchSellers()
     {
-        Sellers = sellerService.SearchSellers();
+        Sellers = await sellerService.SearchSellersAsync();
         await Task.CompletedTask;
     }
     #endregion
@@ -154,7 +154,7 @@
     #region Task SearchSubscriptionsAsync()
     public async Task SearchSubscriptionsAsync()
     {
-        Subscriptions = subscriptionService.SearchSubscriptions();
+        Subscriptions = await subscriptionService.SearchSubscriptionsAsync();
         SubscriptionsBackup = Subscriptions.ToList();
         await Task.CompletedTask;
     }

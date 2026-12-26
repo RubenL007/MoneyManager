@@ -144,7 +144,7 @@
     private async Task GetDataAsync(Guid investmentId)
     {
         Investment = investmentService.GetInvestment(investmentId);
-        Accounts = accountService.SearchAccounts();
+        Accounts = await accountService.SearchAccountsAsync();
         StateHasChanged();
         await Task.CompletedTask;
     }

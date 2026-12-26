@@ -207,7 +207,7 @@
                     },
                 }
             };
-        monthSheetService.CreateMonthSheet(monthSheet1);
+        await monthSheetService.CreateMonthSheetAsync(monthSheet1);
 
         monthSheet2 = new MonthSheetModel()
             {
@@ -288,7 +288,7 @@
                     }
                 }
             };
-        monthSheetService.CreateMonthSheet(monthSheet2);
+        await monthSheetService.CreateMonthSheetAsync(monthSheet2);
 
         monthSheet3 = new MonthSheetModel()
             {
@@ -363,7 +363,7 @@
                     }
                 }
             };
-        monthSheetService.CreateMonthSheet(monthSheet3);
+        await monthSheetService.CreateMonthSheetAsync(monthSheet3);
 
         monthSheet4 = new MonthSheetModel()
             {
@@ -407,25 +407,25 @@
                     },
                 }
             };
-        monthSheetService.CreateMonthSheet(monthSheet4);
+        await monthSheetService.CreateMonthSheetAsync(monthSheet4);
         #endregion
         #region Create Balances
         BalanceModel balance1 = new() { Date = DateTimeOffset.Now.AddMonths(-2) };
-        balanceService.CreateBalance(balance1);
+        await balanceService.CreateBalanceAsync(balance1);
         balance1.Accounts[0].Value = 500;
         balance1.Accounts[1].Value = 100;
         balance1.Accounts[2].Value = 50;
         balanceService.UpdateBalance(balance1);
 
         BalanceModel balance2 = new() { Date = DateTimeOffset.Now.AddMonths(-1) };
-        balanceService.CreateBalance(balance2);
+        await balanceService.CreateBalanceAsync(balance2);
         balance2.Accounts[0].Value = 700;
         balance2.Accounts[1].Value = 80;
         balance2.Accounts[2].Value = 20;
         balanceService.UpdateBalance(balance2);
 
         BalanceModel balance3 = new() { Date = DateTimeOffset.Now };
-        balanceService.CreateBalance(balance3);
+        await balanceService.CreateBalanceAsync(balance3);
         balance3.Accounts[0].Value = 750;
         balance3.Accounts[1].Value = 200;
         balance3.Accounts[2].Value = 86;
@@ -439,15 +439,15 @@
     private async Task ClearAllData()
     {
         #region Clear MonthSheets
-        var monthSheets = monthSheetService.SearchMonthSheets();
+        var monthSheets = await monthSheetService.SearchMonthSheetsAsync();
         foreach (var monthSheet in monthSheets)
         {
-            monthSheetService.DeleteMonthSheet(monthSheet.Id);
+            await monthSheetService.DeleteMonthSheetAsync(monthSheet);
         }
         #endregion
 
         #region Clear Accounts
-        var accounts = accountService.SearchAccounts();
+        var accounts = await accountService.SearchAccountsAsync();
         foreach (var account in accounts)
         {
             accountService.DeleteAccount(account.Id);
@@ -455,7 +455,7 @@
         #endregion
 
         #region Clear Sellers
-        var sellers = sellerService.SearchSellers();
+        var sellers = await sellerService.SearchSellersAsync();
         foreach (var seller in sellers)
         {
             sellerService.DeleteSeller(seller.Id);
@@ -463,7 +463,7 @@
         #endregion
 
         #region Clear Categories
-        var categories = categoryService.SearchCategories();
+        var categories = await categoryService.SearchCategoriesAsync();
         foreach (var category in categories)
         {
             categoryService.DeleteCategory(category.Id);
@@ -487,7 +487,7 @@
         #endregion
 
         #region Clear Subscriptions
-        var subscriptions = subscriptionService.SearchSubscriptions();
+        var subscriptions = await subscriptionService.SearchSubscriptionsAsync();
         foreach (var subscription in subscriptions)
         {
             subscriptionService.DeleteSubscription(subscription.Id);

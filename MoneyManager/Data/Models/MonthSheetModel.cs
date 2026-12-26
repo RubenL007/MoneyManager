@@ -14,6 +14,20 @@ namespace MoneyManager.Data.Models
         //Because Radzen charts don't support DateTimeOffset, this way I can bind a property
         public DateTime ChartDate => Date.DateTime;
 
+        [BsonElement]
+        internal int Period => Date.Year * 100 + Date.Month;
+
+        [BsonElement]
+        internal long? Revision { get; set; }
+
+        internal MonthSheetModel NextRevision(string userId)
+        {
+            var copy = (MonthSheetModel)MemberwiseClone();
+            copy.UserId = userId;
+            copy.Revision = (Revision ?? 0) + 1;
+            return copy;
+        }
+
         public List<CategoryModel> Categories { get; set; } = new();
 
         public List<EarningModel> Earnings { get; set; } = new();

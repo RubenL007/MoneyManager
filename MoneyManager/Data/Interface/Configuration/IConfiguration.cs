@@ -6,5 +6,6 @@ namespace MoneyManager.Data.Interface.Configuration
     {
         string UpdateConfiguration(ConfigurationModel configuration);
         ConfigurationModel GetConfiguration();
+        Task<ConfigurationModel?> FindConfigurationAsync(CancellationToken cancellationToken = default);
     }
 }

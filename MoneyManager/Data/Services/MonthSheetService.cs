@@ -15,8 +15,9 @@ namespace MoneyManager.Data.Services
     {
         private readonly IMongoCollection<MonthSheetModel> _monthsCollection;
         private readonly IUserAuthentication _userAuthentication;
-        private IConfiguration _configurationService;
-        private ISubscription _subscriptionService;
+        private readonly IConfiguration _configurationService;
+        private readonly ISubscription _subscriptionService;
+        private bool _indexReady;
 
         public MonthSheetService(IMongoClient mongoClient, IOptions<MongoDbSettings> settings, IUserAuthentication userAuthentication, IConfiguration configurationService, ISubscription subscriptionService)
         {
@@ -27,98 +28,95 @@ namespace MoneyManager.Data.Services
             _subscriptionService = subscriptionService;
         }
 
-        #region CreateMonthSheet(MonthSheetModel monthSheet)
-        public string CreateMonthSheet(MonthSheetModel monthSheet)
+        private async Task EnsurePeriodIndexAsync(CancellationToken cancellationToken)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
+            if (_indexReady) return;
 
-            //fix DateTimeOffset error in mongo
-            var start = new DateTime(monthSheet.Date.Year, monthSheet.Date.Month, 1);
-            var end = start.AddMonths(1);
-
-            var monthSheetObj = _monthsCollection.Find(m => m.UserId == userId
-                                                         && m.Id == monthSheet.Id
-                                                         || (m.UserId == userId && m.Date >= start && m.Date < end))
-                                                 .FirstOrDefault();
-
-            if (monthSheetObj == null)
+            var keys = Builders<MonthSheetModel>.IndexKeys.Ascending(m => m.UserId).Ascending(m => m.Period);
+            var options = new CreateIndexOptions<MonthSheetModel>
             {
-                ConfigurationModel configurationResponse = _configurationService.GetConfiguration();
+                Name = "UniqueUserPeriod",
+                Unique = true,
+                PartialFilterExpression = Builders<MonthSheetModel>.Filter.Exists(m => m.Period)
+            };
+            await _monthsCollection.Indexes.CreateOneAsync(new CreateIndexModel<MonthSheetModel>(keys, options),
+                cancellationToken: cancellationToken);
+            _indexReady = true;
+        }
 
-                monthSheet.UserId = userId;
-                if (configurationResponse.DefaultCategories.Any()) monthSheet.Categories.AddRange(configurationResponse.DefaultCategories);
-                monthSheet.EstimatedEarned = configurationResponse.DefaultEstimatedEarned;
-                monthSheet.EstimatedSpent = configurationResponse.DefaultEstimatedSpent;
+        private async Task<bool> HasLegacySheetAsync(string userId, MonthSheetModel sheet, CancellationToken cancellationToken)
+        {
+            // Older documents lack the normalized period. Compare their original civil dates.
+            var filter = Builders<MonthSheetModel>.Filter;
+            var dates = await _monthsCollection.Find(filter.Eq(m => m.UserId, userId)
+                & filter.Ne(m => m.Id, sheet.Id) & filter.Exists(m => m.Period, false))
+                .Project(m => m.Date).ToListAsync(cancellationToken);
+            return dates.Any(date => date.Year == sheet.Date.Year && date.Month == sheet.Date.Month);
+        }
 
-                AddSubscriptionExpenses(monthSheet, _subscriptionService.SearchSubscriptions());
-                _monthsCollection.InsertOne(monthSheet);
-                return "Month Sheet saved sucessfully.";
+        public async Task<bool> CreateMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default)
+        {
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            if (await HasLegacySheetAsync(userId, sheet, cancellationToken)) return false;
+            await EnsurePeriodIndexAsync(cancellationToken);
+
+            var configuration = await _configurationService.FindConfigurationAsync(cancellationToken) ?? new ConfigurationModel();
+            sheet.UserId = userId;
+            sheet.Revision = 1;
+            sheet.Categories.AddRange(configuration.DefaultCategories);
+            sheet.EstimatedEarned = configuration.DefaultEstimatedEarned;
+            sheet.EstimatedSpent = configuration.DefaultEstimatedSpent;
+            AddSubscriptionExpenses(sheet, await _subscriptionService.SearchSubscriptionsAsync(cancellationToken));
+
+            try
+            {
+                await _monthsCollection.InsertOneAsync(sheet, cancellationToken: cancellationToken);
+                return true;
             }
-            else
+            catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
             {
-                return "An error has ocurred.";
+                return false;
             }
         }
-        #endregion
 
-        #region UpdateMonthSheet(MonthSheetModel monthSheet)
-        public string UpdateMonthSheet(MonthSheetModel monthSheet)
+        public async Task<bool> UpdateMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            await EnsurePeriodIndexAsync(cancellationToken);
+            if (sheet.Revision is null && await HasLegacySheetAsync(userId, sheet, cancellationToken)) return false;
 
-            if (_monthsCollection.Find(m => m.UserId == userId
-                                       && m.Id == monthSheet.Id).Any())
-            {
-                monthSheet.UserId = userId;
-                _monthsCollection.ReplaceOne(m => m.UserId == userId
-                                             && m.Id == monthSheet.Id, monthSheet);
-                return "Month Sheet updated successfully.";
-            }
-            else
-            {
-                return "The month sheet could not be found.";
-            }
+            var revision = sheet.Revision;
+            var replacement = sheet.NextRevision(userId);
+            var result = await _monthsCollection.ReplaceOneAsync(
+                m => m.UserId == userId && m.Id == sheet.Id && m.Revision == revision && m.Date == sheet.Date,
+                replacement, cancellationToken: cancellationToken);
+            if (result.MatchedCount == 0) return false;
+
+            sheet.UserId = userId;
+            sheet.Revision = replacement.Revision;
+            return true;
         }
-        #endregion
 
-        #region MonthSheetModel GetMonthSheet(Guid id)
-        public MonthSheetModel GetMonthSheet(Guid id)
+        public async Task<MonthSheetModel?> GetMonthSheetAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            return _monthsCollection.Find(m => m.UserId == userId
-                                          && m.Id == id).FirstOrDefault();
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            return await _monthsCollection.Find(m => m.UserId == userId && m.Id == id)
+                .FirstOrDefaultAsync(cancellationToken);
         }
-        #endregion
 
-        #region List<MonthSheetModel> SearchMonthSheets()
-        public List<MonthSheetModel> SearchMonthSheets()
+        public async Task<List<MonthSheetModel>> SearchMonthSheetsAsync(CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            return _monthsCollection.Find(m => m.UserId == userId)
-                                    .ToList();
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            return await _monthsCollection.Find(m => m.UserId == userId).ToListAsync(cancellationToken);
         }
-        #endregion
 
-        #region DeleteMonthSheet(Guid id)
-        public string DeleteMonthSheet(Guid id)
+        public async Task<bool> DeleteMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            if (_monthsCollection.Find(m => m.UserId == userId
-                                       && m.Id == id).Any())
-            {
-                _monthsCollection.DeleteOne(m => m.UserId == userId
-                                            && m.Id == id);
-                return "Deleted with success.";
-            }
-            else
-            {
-                return "The month sheet could not be found.";
-            }
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            var result = await _monthsCollection.DeleteOneAsync(
+                m => m.UserId == userId && m.Id == sheet.Id && m.Revision == sheet.Revision, cancellationToken);
+            return result.DeletedCount == 1;
         }
-        #endregion
 
         private static void AddSubscriptionExpenses(MonthSheetModel sheet, IEnumerable<SubscriptionModel> subscriptions)
         {

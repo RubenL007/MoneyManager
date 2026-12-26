@@ -42,6 +42,12 @@ namespace MoneyManager.Data.Services.Configuration
         }
         #endregion
 
+        public async Task<ConfigurationModel?> FindConfigurationAsync(CancellationToken cancellationToken = default)
+        {
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            return await _configurationsCollection.Find(c => c.UserId == userId).FirstOrDefaultAsync(cancellationToken);
+        }
+
         #region ConfigurationModel GetConfiguration()
         public ConfigurationModel GetConfiguration()
         {

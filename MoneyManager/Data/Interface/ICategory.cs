@@ -7,7 +7,7 @@ namespace MoneyManager.Data.Interface
         string CreateCategory(CategoryModel category);
         string UpdateCategory(CategoryModel category);
         CategoryModel GetCategory(Guid id);
-        List<CategoryModel> SearchCategories();
+        Task<List<CategoryModel>> SearchCategoriesAsync(CancellationToken cancellationToken = default);
         string DeleteCategory(Guid id);
     }
 }

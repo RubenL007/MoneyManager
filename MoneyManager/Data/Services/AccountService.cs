@@ -70,14 +70,11 @@ namespace MoneyManager.Data.Services
         }
         #endregion
 
-        #region List<AccountModel> SearchAccounts()
-        public List<AccountModel> SearchAccounts()
+        public async Task<List<AccountModel>> SearchAccountsAsync(CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            return _accountsCollection.Find(a => a.UserId == userId).ToList();
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            return await _accountsCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
         }
-        #endregion
 
         #region DeleteAccount(Guid id)
         public string DeleteAccount(Guid id)

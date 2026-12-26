@@ -7,7 +7,7 @@ namespace MoneyManager.Data.Interface
         string CreateSeller(SellerModel seller);
         string UpdateSeller(SellerModel seller);
         SellerModel GetSeller(Guid id);
-        List<SellerModel> SearchSellers();
+        Task<List<SellerModel>> SearchSellersAsync(CancellationToken cancellationToken = default);
         string DeleteSeller(Guid id);
     }
 }

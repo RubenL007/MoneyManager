@@ -70,14 +70,11 @@ namespace MoneyManager.Data.Services.Subscriptions
         }
         #endregion
 
-        #region List<SubscriptionModel> SearchSubscriptions()
-        public List<SubscriptionModel> SearchSubscriptions()
+        public async Task<List<SubscriptionModel>> SearchSubscriptionsAsync(CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            return _subscriptionsCollection.Find(a => a.UserId == userId).ToList();
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            return await _subscriptionsCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
         }
-        #endregion
 
         #region DeleteSubscription(Guid id)
         public string DeleteSubscription(Guid id)

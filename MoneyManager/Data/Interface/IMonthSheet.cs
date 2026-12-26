@@ -4,10 +4,10 @@ namespace MoneyManager.Data.Interface
 {
     public interface IMonthSheet
     {
-        string CreateMonthSheet(MonthSheetModel monthSheet);
-        string UpdateMonthSheet(MonthSheetModel monthSheet);
-        MonthSheetModel GetMonthSheet(Guid id);
-        List<MonthSheetModel> SearchMonthSheets();
-        string DeleteMonthSheet(Guid id);
+        Task<bool> CreateMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default);
+        Task<bool> UpdateMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default);
+        Task<MonthSheetModel?> GetMonthSheetAsync(Guid id, CancellationToken cancellationToken = default);
+        Task<List<MonthSheetModel>> SearchMonthSheetsAsync(CancellationToken cancellationToken = default);
+        Task<bool> DeleteMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default);
     }
 }

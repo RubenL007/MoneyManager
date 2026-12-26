@@ -52,7 +52,7 @@
     #region Task SearchSellers()
     private async Task SearchSellers()
     {
-        Sellers = sellerService.SearchSellers();
+        Sellers = await sellerService.SearchSellersAsync();
         StateHasChanged();
         await Task.CompletedTask;
     }

@@ -10,6 +10,11 @@
 <HeaderComponent Title="Month Sheets"
                  SubTitle="This table provides a clear summary of your income and expenses across different months. Use it to track patterns, compare financial performance, and maintain a well-organized view of your finances at a glance. Keep your budgeting simple and effective!" />
 
+@if (message is not null)
+{
+    <p role="status">@message</p>
+}
+
 <AutoTableComponent DataSource=@MonthSheets
                     TItem=MonthSheetModel
                     CustomTableHeadNames=@(new List<FieldNameConvertedModel>
@@ -29,7 +34,7 @@
                 <div class="col">
                     <ButtonComponent OnClick="@(() => AddNewMonthSheetAsync(new() { Date = NewMonthSheetDate }))"
                                      ButtonType=@ButtonTypeEnum.Add
-                                     ViewMode=@(MonthSheets.Any(x=>x.Date.Date.Month == NewMonthSheetDate.Month && x.Date.Date.Year == NewMonthSheetDate.Year) ? ViewModeEnum.View : ViewModeEnum.Edit) />
+                                     ViewMode=@(busy || MonthSheets.Any(x=>x.Date.Date.Month == NewMonthSheetDate.Month && x.Date.Date.Year == NewMonthSheetDate.Year) ? ViewModeEnum.View : ViewModeEnum.Edit) />
                 </div>
             </div>
         </EditForm>
@@ -62,39 +67,40 @@
     DateTimeOffset NewMonthSheetDate = DateTimeOffset.Now;
     #endregion
 
-    #region Task OnInitializedAsync()
+    private bool busy = true;
+    private string? message;
+
     protected override async Task OnInitializedAsync()
     {
-        await GetDataAsync();
-        await Task.CompletedTask;
+        await ReloadAsync();
+        busy = false;
     }
-    #endregion
 
-    #region Task GetDataAsync()
-    private async Task GetDataAsync()
+    private async Task ReloadAsync()
     {
-        MonthSheets = monthSheetService.SearchMonthSheets();
-        await Task.CompletedTask;
+        MonthSheets = await monthSheetService.SearchMonthSheetsAsync();
     }
-    #endregion
 
-    #region Task AddNewMonthSheetAsync()
-    private async Task AddNewMonthSheetAsync(MonthSheetModel monthSheet)
-    {
-        monthSheetService.CreateMonthSheet(monthSheet);
-        await GetDataAsync();
-        await Task.CompletedTask;
-    }
-    #endregion
+    private Task AddNewMonthSheetAsync(MonthSheetModel sheet) =>
+        ChangeAsync(() => monthSheetService.CreateMonthSheetAsync(sheet), "A sheet already exists for this month.");
 
-    #region Task DeleteMonthSheet()
-    private async Task DeleteMonthSheet(MonthSheetModel item)
+    private Task DeleteMonthSheet(MonthSheetModel sheet) =>
+        ChangeAsync(() => monthSheetService.DeleteMonthSheetAsync(sheet), "The sheet was changed or deleted. Check the refreshed list.");
+
+    private async Task ChangeAsync(Func<Task<bool>> change, string conflict)
     {
-        monthSheetService.DeleteMonthSheet(item.Id);
-        await GetDataAsync();
-        await Task.CompletedTask;
+        if (busy) return;
+        busy = true;
+        try
+        {
+            message = await change() ? null : conflict;
+            await ReloadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
-    #endregion
 
     #region OpenDetail(MonthSheetModel month)
     private void OpenDetail(MonthSheetModel month)

@@ -2,12 +2,12 @@
 
 ## O que acontece ao criar uma folha
 
-1. A página chama `AddNewMonthSheetAsync`. No serviço, `CreateMonthSheet` obtém o identificador do utilizador e procura uma folha com o mesmo identificador ou período para esse utilizador.
-2. Quando a folha ainda não existe, o serviço copia as categorias e estimativas da configuração.
+1. A página chama `AddNewMonthSheetAsync`. No serviço, `CreateMonthSheetAsync` obtém a identidade e verifica se o utilizador tem uma folha antiga sem `Period` para o mesmo mês civil.
+2. O serviço copia categorias e estimativas da configuração. Se não existir, usa os valores predefinidos em memória.
 3. [SubscriptionSchedule](../MoneyManager/Data/Models/Subscriptions/SubscriptionSchedule.cs) calcula a data de cobrança de cada subscrição para o mês da folha, sem consultar o MongoDB.
 4. O serviço reutiliza a categoria `Subscriptions` ou cria-a na primeira cobrança. Guarda a folha com as despesas incorporadas em `MonthsSheets`. Uma categoria predefinida mantém-se mesmo sem cobranças.
 
-Ao investigar uma despesa em falta, verifica o utilizador, as datas da subscrição, o intervalo, a categoria e o documento guardado. Usa uma base de testes e um período ainda sem folha. A criação verifica duplicados antes de processar as subscrições.
+Ao investigar uma despesa em falta, verifica o utilizador, as datas da subscrição, o intervalo, a categoria e o documento guardado. Usa uma base de testes e um período ainda sem folha. O índice único impede a inserção de folhas novas repetidas mesmo com pedidos simultâneos.
 
 ## Testes de regressão
 
@@ -24,7 +24,10 @@ Para repetir os casos de calendário, usa uma subscrição fictícia de 2 € po
 | Fim inclusivo | Fim a 15/01/2027. Testar renovações a 15 e a 16. | Incluir apenas a do dia 15. |
 | Data civil | Renovação a 01/03/2027 às 00h15 com desvio +12h e fim nesse dia. | Cobrar em março, sem antecipar para fevereiro. |
 | Criação a partir da listagem | O callback em `SearchView.razor` devolve a tarefa de criação ao Blazor. | Criar uma folha para um mês em falta e confirmar que aparece uma única vez sem recarregar a página. Selecionar outro dia do mesmo mês e confirmar que o botão de criação fica inativo. |
-| Dois pedidos simultâneos para o mesmo mês | A consulta e a inserção são operações separadas. A existência de um índice único não foi confirmada. | Guardar apenas uma folha por utilizador e período, permitindo o mesmo mês a outro utilizador. |
+| Pedidos simultâneos | Lançar 12 criações de A para dias 1 a 12 de janeiro de 2032 com desvio +12h. Repetir o mês com B. | Uma folha por utilizador. Antes da correção, 12 pedidos de A criaram 12 folhas. Após a correção, apenas um teve sucesso. |
+| Conflito de gravação | Ler a mesma folha duas vezes. Gravar 123 na primeira cópia e tentar gravar 456 e eliminar com a segunda. | Preservar 123 e rejeitar as duas operações desatualizadas. A versão atual permite eliminar. |
+| Folhas antigas | Usar documentos fictícios sem `Period` nem `Revision`. Repetir com uma folha e com duas do mesmo mês. | Bloquear outra criação. Permitir atualizar a folha isolada. Se houver duplicados antigos, preservar ambos e recusar a atualização até resolução. |
+| Interface em duas sessões (por validar) | Abrir a mesma folha em dois separadores, editar em ambos e gravar em sequência. | Mostrar o conflito no segundo separador, manter as edições visíveis e permitir copiar antes de recarregar. |
 
 ## Prioridades de manutenção
 
@@ -35,7 +38,7 @@ Para repetir os casos de calendário, usa uma subscrição fictícia de 2 € po
    - **Resultado.** Antes da correção, a edição da conta por A transferia-a para B. Após a correção, os testes de contas e folhas passaram. A configuração de A também manteve o proprietário após edição. Falta validar na interface com duas sessões reais de teste.
 3. **Recorrências corrigidas e validadas nos serviços.** Em MongoDB local, as seis folhas de dezembro de 2026 a abril de 2027 e de fevereiro de 2028 apresentaram as despesas, datas e totais esperados. Foram também verificadas a exclusão de renovações futuras e de intervalos iguais a zero e a reutilização da categoria. Consultar as [regras de calendário](DECISIONS.md).
 4. **Precisão monetária — implementada sem migração dos dados de teste.** Cálculos em `decimal` e gravação em BSON Decimal128. Ver [decisão e testes de persistência e exportação](DECISIONS.md).
-5. **Melhorar a persistência e a resposta da interface.** Verificar índices e duplicados antes de introduzir uma chave única por utilizador e mês normalizado. Avaliar conflitos em gravações com `ReplaceOne`. Substituir gradualmente `.Result` e operações síncronas por `await` desde a página até ao MongoDB.
+5. **Persistência e interface — fluxo mensal validado nos serviços.** A criação, consulta, atualização e eliminação de folhas, as pesquisas associadas e a criação de saldos usam operações assíncronas. Os testes de concorrência, isolamento e cancelamento passaram em MongoDB local. Validar visualmente os cenários acima. A conversão dos restantes fluxos síncronos é gradual. Ver [índice e controlo de versões](DECISIONS.md).
 6. **Rever dependências e código obsoleto (prioridade média).** Antes de remover pacotes ou símbolos, verificar referências diretas e indiretas, incluindo Razor, injeção de dependências e recursos estáticos. Validar cada remoção com um restauro limpo, compilações Debug e Release sem erros nem avisos e testes das funcionalidades afetadas, incluindo gráficos e exportação para Excel quando aplicável.
 7. **Avaliar a modernização do Blazor Server (prioridade baixa).** Comparar a arquitetura atual com uma Blazor Web App com interatividade no servidor. Registar benefícios, custos, riscos e a decisão de manter ou migrar. Num eventual protótipo, confirmar com dados fictícios que a autenticação, a navegação, os gráficos Radzen e os totais das folhas funcionam após recarregar a página e restabelecer a ligação.
 8. **Definir a política de seleção do SDK com `global.json` (prioridade baixa).** Escolher a versão de referência e as regras de avanço automático (`rollForward`). Na raiz da solução, confirmar com `dotnet --version` a seleção prevista quando existem vários SDK instalados e quando falta a versão de referência. Validar o restauro e as compilações Debug e Release para `net10.0` sem erros nem avisos na linha de comandos e no Visual Studio.

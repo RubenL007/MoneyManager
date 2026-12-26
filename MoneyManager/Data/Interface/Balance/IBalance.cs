@@ -4,7 +4,7 @@ namespace MoneyManager.Data.Interface
 {
     public interface IBalance
     {
-        string CreateBalance(BalanceModel balance);
+        Task<bool> CreateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default);
         string UpdateBalance(BalanceModel balance);
         BalanceModel GetBalance(Guid id);
         List<BalanceModel> SearchBalances();

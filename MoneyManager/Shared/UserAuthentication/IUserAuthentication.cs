@@ -3,5 +3,6 @@
     public interface IUserAuthentication
     {
         string GetCurrentUserId();
+        Task<string> GetCurrentUserIdAsync();
     }
 }

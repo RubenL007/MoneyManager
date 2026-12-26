@@ -35,6 +35,14 @@ Na exportação de folhas mensais, manter células numéricas com formato monet�
 
 Os quatro passos passaram numa base local nova, com edição pelo adaptador da tabela e reabertura do livro com ClosedXML. A interação no navegador e a apresentação dos gráficos ficam por verificar.
 
+## Concorrência das folhas mensais
+
+Em `MonthsSheets`, o índice único parcial `UniqueUserPeriod` cobre `UserId` e `Period` (ano × 100 + mês civil) quando o período existe. A primeira criação ou atualização por instância do serviço assegura o índice. O utilizador MongoDB precisa de permissão para criar índices. Confirmar os índices e eventuais duplicados antes de usar uma base existente. Se já houver chaves normalizadas repetidas, o MongoDB recusa a criação do índice.
+
+As folhas antigas sem período ficam fora do índice. O serviço consulta as datas antigas do utilizador antes de criar ou atualizar uma folha antiga. A gravação individual acrescenta os novos campos. Não há migração em massa nem remoção automática de duplicados. Evitar gravações simultâneas por versões antigas da aplicação.
+
+A atualização e a eliminação exigem o proprietário, o identificador e a mesma `Revision` lida pelo cliente. Uma atualização incrementa a versão atomicamente e conserva a data da folha. Em conflito, não se sobrepõem alterações. Ver [cenários de regressão](MAINTENANCE.md).
+
 ## Registo futuro
 
 Para decisões sobre datas, dinheiro, identidade ou arquitetura, indicar a decisão, motivo, consequências, compatibilidade e referência quando disponível.

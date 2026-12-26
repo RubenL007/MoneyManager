@@ -22,33 +22,20 @@ namespace MoneyManager.Data.Services
             AccountService = accountService;
         }
 
-        #region CreateBalance(BalanceModel balance)
-        public string CreateBalance(BalanceModel balance)
+        public async Task<bool> CreateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            //fix DateTimeOffset error in mongo
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
             var start = new DateTime(balance.Date.Year, balance.Date.Month, 1);
             var end = start.AddMonths(1);
+            var exists = await _balancesCollection.Find(b => b.UserId == userId &&
+                (b.Id == balance.Id || (b.Date >= start && b.Date < end))).AnyAsync(cancellationToken);
+            if (exists) return false;
 
-            var balanceObj = _balancesCollection.Find(b => b.UserId == userId
-                                                        && b.Id == balance.Id
-                                                                || (b.UserId == userId && b.Date >= start && b.Date < end)).FirstOrDefault();
-
-            if (balanceObj == null)
-            {
-                List<AccountModel> accounts = AccountService.SearchAccounts();
-                balance.Accounts = accounts;
-                balance.UserId = userId;
-                _balancesCollection.InsertOne(balance);
-                return "Balance saved sucessfully.";
-            }
-            else
-            {
-                return "An error has ocurred.";
-            }
+            balance.Accounts = await AccountService.SearchAccountsAsync(cancellationToken);
+            balance.UserId = userId;
+            await _balancesCollection.InsertOneAsync(balance, cancellationToken: cancellationToken);
+            return true;
         }
-        #endregion
 
         #region UpdateBalance(BalanceModel balance)
         public string UpdateBalance(BalanceModel balance)

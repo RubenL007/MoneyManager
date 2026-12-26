@@ -122,7 +122,7 @@
                 PaymentAccount = Accounts.First(),
                 Seller = Sellers.First(),
                 StartDate = DateTimeOffset.Now.AddMonths(-1),
-                Value = 17.99,
+                Value = 17.99m,
             };
         subscriptionService.CreateSubscription(Subscription);
         #endregion
@@ -158,7 +158,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Relva sintética para o terraço",
                                 Seller = Sellers[5],
-                                Spent = 225.90
+                                Spent = 225.90m
                            },
                            new ExpenseModel()
                            {
@@ -166,7 +166,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Conjunto de sofás de exterior",
                                 Seller = Sellers[5],
-                                Spent = 399.90
+                                Spent = 399.90m
                            }
                        }
                    },
@@ -181,7 +181,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Compras da casa do mês",
                                 Seller = Sellers[1],
-                                Spent = 315.80
+                                Spent = 315.80m
                            },
                            new ExpenseModel()
                            {
@@ -189,7 +189,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Águas em promoção",
                                 Seller = Sellers[2],
-                                Spent = 13.90
+                                Spent = 13.90m
                            },
                        }
                    },
@@ -240,7 +240,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Luzes solares de exterior",
                                 Seller = Sellers[5],
-                                Spent = 35.40
+                                Spent = 35.40m
                            }
                        }
                    },
@@ -255,7 +255,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Compras da casa do mês",
                                 Seller = Sellers[1],
-                                Spent = 315.80
+                                Spent = 315.80m
                            },
                            new ExpenseModel()
                            {
@@ -263,7 +263,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Águas em promoção",
                                 Seller = Sellers[2],
-                                Spent = 13.90
+                                Spent = 13.90m
                            },
                        }
                    },
@@ -381,7 +381,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Compras da casa do mês",
                                 Seller = Sellers[1],
-                                Spent = 315.80
+                                Spent = 315.80m
                            },
                            new ExpenseModel()
                            {
@@ -389,7 +389,7 @@
                                 BuyDate = DateTimeOffset.Now.AddMonths(-3),
                                 Name = "Águas em promoção",
                                 Seller = Sellers[2],
-                                Spent = 13.90
+                                Spent = 13.90m
                            },
                        }
                    },

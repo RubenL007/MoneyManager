@@ -13,9 +13,9 @@ namespace MoneyManager.Data.Models.Investments
         public bool IsBuyOperation { get; set; } = true;
         public DateTimeOffset TransactionDate { get; set; } = DateTime.Now;
 
-        public double Money { get; set; } = 0;
-        public double TransactionTax { get; set; } = 0;
-        public double TransactionedUnits { get; set; } = 0;
-        public double PricePerUnit { get; set; } = 0;
+        public decimal Money { get; set; } = 0;
+        public decimal TransactionTax { get; set; } = 0;
+        public decimal TransactionedUnits { get; set; } = 0;
+        public decimal PricePerUnit { get; set; } = 0;
     }
 }

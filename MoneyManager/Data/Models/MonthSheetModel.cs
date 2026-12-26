@@ -18,11 +18,11 @@ namespace MoneyManager.Data.Models
 
         public List<EarningModel> Earnings { get; set; } = new();
 
-        public double TotalSpent => Categories.Sum(c => c.TotalSpent);
-        public double EstimatedSpent { get; set; } = 0;
-        public double Earned => Earnings.Sum(e => e.Value);
-        public double EstimatedEarned { get; set; } = 0;
-        public double Balance => Earned - TotalSpent;
-        public double EstimatedBalance => EstimatedEarned - EstimatedSpent;
+        public decimal TotalSpent => Categories.Sum(c => c.TotalSpent);
+        public decimal EstimatedSpent { get; set; } = 0;
+        public decimal Earned => Earnings.Sum(e => e.Value);
+        public decimal EstimatedEarned { get; set; } = 0;
+        public decimal Balance => Earned - TotalSpent;
+        public decimal EstimatedBalance => EstimatedEarned - EstimatedSpent;
     }
 }

@@ -2,7 +2,7 @@
 {
     public class ChartAccountBalanceModel
     {
-        public double TotalValue { get; set; } = 0;
+        public decimal TotalValue { get; set; } = 0;
         public DateTime Date { get; set; } = DateTime.Now;
     }
 }

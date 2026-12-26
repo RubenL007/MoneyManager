@@ -12,6 +12,6 @@ namespace MoneyManager.Data.Models
         public string Name { get; set; } = string.Empty;
         public DateTimeOffset Date { get; set; } = DateTimeOffset.Now;
         public AccountModel Account { get; set; } = new();
-        public double Value { get; set; } = 0;
+        public decimal Value { get; set; } = 0;
     }
 }

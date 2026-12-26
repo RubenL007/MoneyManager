@@ -15,16 +15,16 @@ namespace MoneyManager.Data.Models.Investments
         public InvestmentTypeEnum? InvestmentType { get; set; } = null!;
         public List<TransactionModel> Transactions { get; set; } = new();
 
-        public double TotalInvested => Transactions.Where(t => t.IsBuyOperation).Sum(t => t.Money);
-        public double TotalSold => Transactions.Where(t => !t.IsBuyOperation).Sum(t => t.Money);
-        public double CurrentBalance => TotalInvested - TotalSold;
+        public decimal TotalInvested => Transactions.Where(t => t.IsBuyOperation).Sum(t => t.Money);
+        public decimal TotalSold => Transactions.Where(t => !t.IsBuyOperation).Sum(t => t.Money);
+        public decimal CurrentBalance => TotalInvested - TotalSold;
 
-        public double TotalTaxPayed => Transactions.Sum(t => t.TransactionTax);
+        public decimal TotalTaxPayed => Transactions.Sum(t => t.TransactionTax);
 
-        public double TotalUnitsBought => Transactions.Where(t => t.IsBuyOperation).Sum(t => t.TransactionedUnits);
-        public double TotalUnitsSold => Transactions.Where(t => !t.IsBuyOperation).Sum(t => t.TransactionedUnits);
-        public double CurrentUnitsBalance => TotalUnitsBought - TotalUnitsSold;
-        //public double AverageUnitPrice => {
+        public decimal TotalUnitsBought => Transactions.Where(t => t.IsBuyOperation).Sum(t => t.TransactionedUnits);
+        public decimal TotalUnitsSold => Transactions.Where(t => !t.IsBuyOperation).Sum(t => t.TransactionedUnits);
+        public decimal CurrentUnitsBalance => TotalUnitsBought - TotalUnitsSold;
+        //public decimal AverageUnitPrice => {
         //    Transactions.Where(t => t.IsBuyOperation).Sum;
         //    ]
         //TODO

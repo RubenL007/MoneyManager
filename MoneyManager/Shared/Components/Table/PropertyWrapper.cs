@@ -27,9 +27,9 @@ namespace MoneyManager.Shared.Components
         {
             return new PropertyWrapper<string>(item, property);
         }
-        public static PropertyWrapper<double> GetDoubleWrapper(object item, PropertyInfo property)
+        public static PropertyWrapper<decimal> GetDecimalWrapper(object item, PropertyInfo property)
         {
-            return new PropertyWrapper<double>(item, property);
+            return new PropertyWrapper<decimal>(item, property);
         }
         public static PropertyWrapper<int> GetIntWrapper(object item, PropertyInfo property)
         {

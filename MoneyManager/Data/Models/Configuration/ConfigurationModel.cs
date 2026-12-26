@@ -10,8 +10,8 @@ namespace MoneyManager.Data.Models.Configuration
         public Guid Id { get; set; } = Guid.NewGuid();
 
         public List<CategoryModel> DefaultCategories { get; set; } = new();
-        public double DefaultEstimatedSpent { get; set; } = 0;
-        public double DefaultEstimatedEarned { get; set; } = 0;
-        public double DefaultEstimatedBalance => DefaultEstimatedEarned - DefaultEstimatedSpent;
+        public decimal DefaultEstimatedSpent { get; set; } = 0;
+        public decimal DefaultEstimatedEarned { get; set; } = 0;
+        public decimal DefaultEstimatedBalance => DefaultEstimatedEarned - DefaultEstimatedSpent;
     }
 }

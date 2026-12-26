@@ -18,6 +18,23 @@ No mês de início, cobrar apenas na data de início. Nos restantes meses, calcu
 
 Estas regras aplicam-se a novas folhas. As folhas já guardadas mantêm as despesas originais. Ver os [cenários de regressão](MAINTENANCE.md).
 
+## Precisão monetária
+
+Usar `decimal` para montantes, unidades, preços e totais e BSON Decimal128 para a gravação. Preservar a precisão disponível em `decimal` sem arredondar a cêntimos durante o cálculo ou a gravação. Arredondar apenas na apresentação monetária.
+
+Os documentos anteriores são de teste. Não há migração nem garantia de compatibilidade com versões antigas. No ensaio em `4f95dde`, os modelos com `double` rejeitaram três das cinco cópias sintéticas com despesas Decimal128.
+
+Na exportação de folhas mensais, manter células numéricas com formato monetário quando o valor se conserva com 15 algarismos significativos. Caso contrário, exportar texto com separador decimal invariável para evitar perda de dígitos. Estas células de texto ficam fora das somas automáticas do Excel.
+
+### Regressão com dados fictícios
+
+1. Configurar estimativas de receita de 12 345 678 901 234,56 e de despesa de 1,1234567890123456789. Criar uma folha sem cobranças, com receita de 1,005 e despesas de 0,1 e 0,2.
+2. Após reler do MongoDB, confirmar despesas de 0,3, saldo de 0,705 e estimativas intactas. Inspecionar os tipos BSON de estimativa, receita e despesa.
+3. Exportar e reabrir o livro. Confirmar que 0,3 e 1,005 são números e que as duas estimativas preservam todos os dígitos como texto.
+4. Alterar a estimativa de despesa para −0,00000001, gravar e reler. O valor deve permanecer exato.
+
+Os quatro passos passaram numa base local nova, com edição pelo adaptador da tabela e reabertura do livro com ClosedXML. A interação no navegador e a apresentação dos gráficos ficam por verificar.
+
 ## Registo futuro
 
 Para decisões sobre datas, dinheiro, identidade ou arquitetura, indicar a decisão, motivo, consequências, compatibilidade e referência quando disponível.

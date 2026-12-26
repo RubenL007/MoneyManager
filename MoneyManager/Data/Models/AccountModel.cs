@@ -11,6 +11,6 @@ namespace MoneyManager.Data.Models
 
         public string Name { get; set; } = string.Empty;
 
-        public double Value { get; set; } = 0;
+        public decimal Value { get; set; } = 0;
     }
 }

@@ -10,7 +10,7 @@ namespace MoneyManager.Data.Models.Subscriptions
         public Guid Id { get; set; } = Guid.NewGuid();
 
         public string Name { get; set; } = string.Empty;
-        public double Value { get; set; } = 0;
+        public decimal Value { get; set; } = 0;
         public AccountModel PaymentAccount { get; set; } = new();
         public SellerModel Seller { get; set; } = new();
 

@@ -1,6 +1,7 @@
 ﻿@namespace MoneyManager.Shared.Components
 
 @using ClosedXML.Excel
+@using System.Globalization
 @using System.Text
 @using MoneyManager.Data.Models
 
@@ -28,6 +29,21 @@
         await js.InvokeVoidAsync("BlazorDownloadFile", FileName, XLSStream);
     }
     #endregion
+
+    private static void WriteAmount(IXLCell cell, decimal amount)
+    {
+        // Preserve the exact text when Excel's numeric precision would change the amount.
+        var number = (double)amount;
+        if (decimal.TryParse(number.ToString("G15", CultureInfo.InvariantCulture),
+            NumberStyles.Float, CultureInfo.InvariantCulture, out var stored) && stored == amount)
+        {
+            cell.SetValue(number).Style.NumberFormat.SetFormat("#,##0.00 €");
+        }
+        else
+        {
+            cell.SetValue(amount.ToString(CultureInfo.InvariantCulture));
+        }
+    }
 
     #region byte[] FillingDocument(List<MonthSheetModel> data)
     public byte[] FillingDocument(List<MonthSheetModel> data)
@@ -70,12 +86,12 @@
                 col = 1;
                 #region Basic Fields
                 ws.Cell(row, col++).Value = monthsheet.Date.ToString("Y");
-                ws.Cell(row, col++).SetValue(monthsheet.Balance).Style.NumberFormat.SetFormat("#,##0.00 €");
-                ws.Cell(row, col++).SetValue(monthsheet.Earned).Style.NumberFormat.SetFormat("#,##0.00 €");
-                ws.Cell(row, col++).SetValue(monthsheet.TotalSpent).Style.NumberFormat.SetFormat("#,##0.00 €");
-                ws.Cell(row, col++).SetValue(monthsheet.EstimatedBalance).Style.NumberFormat.SetFormat("#,##0.00 €");
-                ws.Cell(row, col++).SetValue(monthsheet.EstimatedEarned).Style.NumberFormat.SetFormat("#,##0.00 €");
-                ws.Cell(row, col++).SetValue(monthsheet.EstimatedSpent).Style.NumberFormat.SetFormat("#,##0.00 €");
+                WriteAmount(ws.Cell(row, col++), monthsheet.Balance);
+                WriteAmount(ws.Cell(row, col++), monthsheet.Earned);
+                WriteAmount(ws.Cell(row, col++), monthsheet.TotalSpent);
+                WriteAmount(ws.Cell(row, col++), monthsheet.EstimatedBalance);
+                WriteAmount(ws.Cell(row, col++), monthsheet.EstimatedEarned);
+                WriteAmount(ws.Cell(row, col++), monthsheet.EstimatedSpent);
                 #endregion
 
                 #region Earnings
@@ -95,7 +111,7 @@
                     {
                         col = 3;
                         ws.Cell(row, col++).Value = earning.Name;
-                        ws.Cell(row, col++).SetValue(earning.Value).Style.NumberFormat.SetFormat("#,##0.00 €");
+                        WriteAmount(ws.Cell(row, col++), earning.Value);
                         ws.Cell(row, col++).Value = earning.Account.Name;
                         ws.Cell(row, col++).SetValue(earning.Date.Date).Style.DateFormat.SetFormat("dd-MMM");
                         row++;
@@ -132,7 +148,7 @@
                                 row++;
                                 col = 3;
                                 ws.Cell(row, col++).Value = expense.Name;
-                                ws.Cell(row, col++).SetValue(expense.Spent).Style.NumberFormat.SetFormat("#,##0.00 €");
+                                WriteAmount(ws.Cell(row, col++), expense.Spent);
                                 ws.Cell(row, col++).Value = expense.Seller.Name;
                                 ws.Cell(row, col++).Value = expense.Account.Name;
                                 ws.Cell(row, col++).SetValue(expense.BuyDate.Date).Style.DateFormat.SetFormat("dd-MMM");

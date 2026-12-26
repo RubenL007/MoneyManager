@@ -15,6 +15,6 @@ namespace MoneyManager.Data.Models.Balance
 
         public List<AccountModel> Accounts { get; set; } = new List<AccountModel>();
 
-        public double TotalValue => Accounts.Sum(a => a.Value);
+        public decimal TotalValue => Accounts.Sum(a => a.Value);
     }
 }

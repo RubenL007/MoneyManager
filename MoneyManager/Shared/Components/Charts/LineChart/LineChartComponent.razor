@@ -29,7 +29,7 @@
     #region FormatValue(object value)
     string FormatValue(object value)
     {
-        return ((double)value).ToString("C0", CultureInfo.CreateSpecificCulture("pt-PT"));
+        return Convert.ToDecimal(value).ToString("C0", CultureInfo.CreateSpecificCulture("pt-PT"));
     }
     #endregion
 }

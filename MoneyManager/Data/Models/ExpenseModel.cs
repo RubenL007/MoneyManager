@@ -17,6 +17,6 @@ namespace MoneyManager.Data.Models
 
         public AccountModel Account { get; set; } = new();
 
-        public double Spent { get; set; } = 0;
+        public decimal Spent { get; set; } = 0;
     }
 }

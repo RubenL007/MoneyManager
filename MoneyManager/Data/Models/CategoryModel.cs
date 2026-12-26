@@ -10,7 +10,7 @@ namespace MoneyManager.Data.Models
         public Guid Id { get; set; } = Guid.NewGuid();
 
         public List<ExpenseModel> Expenses { get; set; } = new();
-        public double TotalSpent => Expenses.Sum(x => x.Spent);
+        public decimal TotalSpent => Expenses.Sum(x => x.Spent);
         public string Name { get; set; } = string.Empty;
     }
 }

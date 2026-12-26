@@ -193,17 +193,17 @@
     }
     #endregion
 
-    #region double PercentageComparisonWithPreviousBalance(BalanceModel currentBalance)
-    private double PercentageComparisonWithPreviousBalance(BalanceModel currentBalance)
+    #region decimal PercentageComparisonWithPreviousBalance(BalanceModel currentBalance)
+    private decimal PercentageComparisonWithPreviousBalance(BalanceModel currentBalance)
     {
         int currentBalanceIndex = Balances.IndexOf(currentBalance);
         if (currentBalanceIndex != Balances.Count - 1)
         {
-            double previousTotalValue = Balances[currentBalanceIndex + 1].TotalValue;
+            decimal previousTotalValue = Balances[currentBalanceIndex + 1].TotalValue;
             if (previousTotalValue == 0) return 100; //if previous 0 is increase of 100%
 
-            double currentTotalValue = currentBalance.TotalValue;
-            double difference = ((currentTotalValue - previousTotalValue) / previousTotalValue) * 100;
+            decimal currentTotalValue = currentBalance.TotalValue;
+            decimal difference = ((currentTotalValue - previousTotalValue) / previousTotalValue) * 100;
 
             //if previous is less than 0 and current greater than 0, returns positive %
             if (previousTotalValue < 0 && currentTotalValue > 0) difference = Math.Abs(difference);
@@ -213,13 +213,13 @@
     }
     #endregion
 
-    #region double ValueComparisonWithPreviousBalance(BalanceModel currentBalance)
-    private double ValueComparisonWithPreviousBalance(BalanceModel currentBalance)
+    #region decimal ValueComparisonWithPreviousBalance(BalanceModel currentBalance)
+    private decimal ValueComparisonWithPreviousBalance(BalanceModel currentBalance)
     {
         int currentBalanceIndex = Balances.IndexOf(currentBalance);
         if (currentBalanceIndex != Balances.Count - 1)
         {
-            double previousTotalValue = Balances[currentBalanceIndex + 1].TotalValue;
+            decimal previousTotalValue = Balances[currentBalanceIndex + 1].TotalValue;
 
             return currentBalance.TotalValue - previousTotalValue;
         }

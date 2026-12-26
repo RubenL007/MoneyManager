@@ -84,15 +84,15 @@
                                         <InputCheckBoxComponent @bind-Value=@PropertyWrapperHelper.GetBoolWrapper(item!, property).Value
                                         ViewMode=@ViewMode />
                                     }
-                                    else if (propType == typeof(double))
+                                    else if (propType == typeof(decimal))
                                     {
-                                        <InputNumberComponent Value=@PropertyWrapperHelper.GetDoubleWrapper(item!, property).Value
-                                                              ValueExpression=@(() => PropertyWrapperHelper.GetDoubleWrapper(item!, property).Value)
+                                        <InputNumberComponent Value=@PropertyWrapperHelper.GetDecimalWrapper(item!, property).Value
+                                                              ValueExpression=@(() => PropertyWrapperHelper.GetDecimalWrapper(item!, property).Value)
                                                               ViewMode=@ViewMode
-                                                              ValueChanged=@(async (double newValue) =>
+                                                              ValueChanged=@(async (decimal newValue) =>
                                                               {
                                                                 // To update and notify the parent view about the change
-                                                                  PropertyWrapperHelper.GetDoubleWrapper(item!, property).Value = newValue;
+                                                                  PropertyWrapperHelper.GetDecimalWrapper(item!, property).Value = newValue;
                                                                   await OnValueChange.InvokeAsync(null);
                                                               }) />
                                     }

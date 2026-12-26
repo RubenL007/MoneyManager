@@ -1,0 +1,43 @@
+# MoneyManager — ambiente e arquitetura (d314bdb)
+
+Antes de retomar, compara a revisão atual com a de referência e confirma os problemas em aberto.
+
+## Como retomar o projeto
+
+O MoneyManager organiza receitas e despesas por folha mensal e por utilizador. A criação da folha combina estimativas, categorias predefinidas e cobranças recorrentes. **Começa por testar a criação de uma folha mensal** se alterares datas, configurações, categorias ou subscrições. Uma alteração num destes módulos pode modificar os totais de outro.
+
+Na raiz do repositório, executa em PowerShell os comandos seguintes.
+
+```powershell
+git status --short
+git diff --stat d314bdb HEAD
+dotnet --list-sdks
+dotnet --list-runtimes
+dotnet restore MoneyManager.sln
+dotnet build MoneyManager.sln --no-restore
+```
+
+Para executar localmente, confirma primeiro que [Program.cs](../MoneyManager/Program.cs) aponta para recursos de desenvolvimento. O arranque exige o ficheiro local `MoneyManager/appsettings.json`, ausente do Git na revisão analisada. Configura a secção `AzureAd` para autenticação e `MongoDB` para persistência. As variáveis de ambiente `MongoDB__ConnectionString` e `MongoDB__DatabaseName` permitem substituir a ligação e a base de dados. Mantém credenciais fora do repositório e usa dados fictícios nos testes.
+
+```powershell
+dotnet run --project MoneyManager/MoneyManager.csproj
+```
+
+**Validação já realizada.** A compilação local com dependências previamente restauradas terminou com 0 erros e 4 avisos. Não foram encontrados projetos de testes. A execução da interface, os dados e índices do MongoDB, a configuração no Azure e o isolamento entre utilizadores ficaram por validar. O [README](../README.md) descreve o alojamento e o plano de funcionalidades, mas algumas já estão implementadas.
+
+## Mapa do código
+
+| Se precisas de alterar | Começa por consultar |
+| --- | --- |
+| Framework e versões dos pacotes | [MoneyManager.csproj](../MoneyManager/MoneyManager.csproj) |
+| Autenticação, autorização e injeção de dependências | [Program.cs](../MoneyManager/Program.cs) |
+| Identidade do utilizador | [UserAuthenticationService.cs](../MoneyManager/Shared/UserAuthentication/UserAuthenticationService.cs) |
+| Listagem e edição de folhas | [SearchView.razor](../MoneyManager/Pages/MonthSheet/SearchView.razor) e [DetailView.razor](../MoneyManager/Pages/MonthSheet/DetailView.razor) |
+| Criação da folha e regras de recorrência | [MonthSheetService.cs](../MoneyManager/Data/Services/MonthSheetService.cs) |
+| Valores iniciais da folha | [ConfigurationService.cs](../MoneyManager/Data/Services/Configuration/ConfigurationService.cs) |
+| Datas e estado de uma subscrição | [SubscriptionModel.cs](../MoneyManager/Data/Models/Subscriptions/SubscriptionModel.cs) |
+| Contratos, modelos e persistência | [Interface](../MoneyManager/Data/Interface), [Models](../MoneyManager/Data/Models) e [Services](../MoneyManager/Data/Services) |
+
+A aplicação é um monólito Blazor Server em .NET 6 com Radzen e Bootstrap. Os serviços de negócio têm duração `Scoped`. O cliente MongoDB é um `Singleton`. Os serviços consultam diretamente as coleções do MongoDB. O projeto também inclui ClosedXML para Excel.
+
+As coleções referidas no código são `Accounts`, `Balances`, `Categories`, `Configurations`, `Investments`, `MonthsSheets`, `Sellers` e `Subscriptions`. Atenção à grafia **`MonthsSheets`** ao consultar documentos ou preparar índices.

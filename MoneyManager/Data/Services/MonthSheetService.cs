@@ -50,75 +50,7 @@ namespace MoneyManager.Data.Services
                 monthSheet.EstimatedEarned = configurationResponse.DefaultEstimatedEarned;
                 monthSheet.EstimatedSpent = configurationResponse.DefaultEstimatedSpent;
 
-                List<SubscriptionModel> subscriptionsResponse = _subscriptionService.SearchSubscriptions();
-                if (subscriptionsResponse.Any())
-                {
-                    #region Add Subscriptions Expenses of the month
-                    CategoryModel subscriptionsCategory = new()
-                    {
-                        Name = "Subscriptions",
-                        UserId = userId
-                    };
-                    if (!monthSheet.Categories.Any(c => c.Name == "Subscriptions"))
-                    {
-                        monthSheet.Categories.Add(subscriptionsCategory);
-                    }
-                    foreach (var sub in subscriptionsResponse.Where(s => s.EndDate != null && s.EndDate.Value.Year >= monthSheet.Date.Year
-                                                                      && s.EndDate != null && s.EndDate.Value.Month >= monthSheet.Date.Month))
-                    {
-                        #region standard subExpense to add
-                        ExpenseModel subExpense = new()
-                        {
-                            Account = sub.PaymentAccount,
-                            //BuyDate = 
-                            Name = sub.Name,
-                            Seller = sub.Seller,
-                            Spent = sub.Value,
-                            UserId = userId
-                        };
-                        #endregion
-                        if (sub.StartDate != null && sub.StartDate.Value.Year == monthSheet.Date.Year
-                                                  && sub.StartDate.Value.Month == monthSheet.Date.Month)
-                        {
-                            subExpense.BuyDate = sub.StartDate.Value;
-                            monthSheet.Categories.Where(c => c.Id == subscriptionsCategory.Id).First().Expenses.Add(subExpense);
-                        }
-                        else
-                        {
-                            switch (sub.RecurringUnit)
-                            {
-                                case RecurringUnitEnum.Monthly:
-                                    if (IsRecurringMonth(sub.RenewalDate, sub.RecurringInterval, monthSheet.Date))
-                                    {
-                                        subExpense.BuyDate = new DateTimeOffset(monthSheet.Date.Year,
-                                                                                monthSheet.Date.Month,
-                                                                                sub.RenewalDate.Day,
-                                                                                12, 12, 12, TimeSpan.Zero);
-                                        monthSheet.Categories.Where(c => c.Id == subscriptionsCategory.Id).First().Expenses.Add(subExpense);
-                                    }
-                                    break;
-                                case RecurringUnitEnum.Yearly:
-                                    if (IsRecurringYear(sub.RenewalDate, sub.RecurringInterval, monthSheet.Date)
-                                     && monthSheet.Date.Month == sub.RenewalDate.Month)
-                                    {
-                                        subExpense.BuyDate = new DateTimeOffset(monthSheet.Date.Year,
-                                                                                monthSheet.Date.Month,
-                                                                                sub.RenewalDate.Day,
-                                                                                12, 12, 12, TimeSpan.Zero);
-                                        monthSheet.Categories.Where(c => c.Id == subscriptionsCategory.Id).First().Expenses.Add(subExpense);
-                                    }
-                                    break;
-                                default:
-                                    break;
-                            }
-                        }
-                    }
-                    if (monthSheet.Categories.Any(c => c.Name == "Subscriptions" && c.Expenses.Count == 0))
-                    {
-                        monthSheet.Categories.RemoveAll(c => c.Name == "Subscriptions");
-                    }
-                    #endregion
-                }
+                AddSubscriptionExpenses(monthSheet, _subscriptionService.SearchSubscriptions());
                 _monthsCollection.InsertOne(monthSheet);
                 return "Month Sheet saved sucessfully.";
             }
@@ -188,52 +120,34 @@ namespace MoneyManager.Data.Services
         }
         #endregion
 
-        #region Helpers
-        public static bool IsRecurringMonth(DateTimeOffset renewalDate, int interval, DateTimeOffset monthSheetDate)
+        private static void AddSubscriptionExpenses(MonthSheetModel sheet, IEnumerable<SubscriptionModel> subscriptions)
         {
-            if (interval <= 0) return false;
-            if (interval == 1) return true;
+            const string categoryName = "Subscriptions";
+            var category = sheet.Categories.FirstOrDefault(c => c.Name == categoryName);
 
-            //normalize dates to the first day to do comparison
-            var currentRenewal = new DateTimeOffset(renewalDate.Year, renewalDate.Month, 1, 0, 0, 0, renewalDate.Offset);
-            var targetMonth = new DateTimeOffset(monthSheetDate.Year, monthSheetDate.Month, 1, 0, 0, 0, monthSheetDate.Offset);
-
-            if (targetMonth < currentRenewal) return false;
-
-            //add interval until targetMonth checks or passes
-            while (currentRenewal <= targetMonth)
+            foreach (var subscription in subscriptions)
             {
-                if (currentRenewal.Year == targetMonth.Year
-                && currentRenewal.Month == targetMonth.Month)
+                if (SubscriptionSchedule.GetChargeDate(subscription, sheet.Date) is not { } chargeDate)
                 {
-                    return true;
+                    continue;
                 }
-                currentRenewal = currentRenewal.AddMonths(interval);
-            }
-            return false;
-        }
 
-        public static bool IsRecurringYear(DateTimeOffset renewalDate, int interval, DateTimeOffset monthSheetDate)
-        {
-            if (interval <= 0) return false;
-
-            //normalize dates to the first day to do comparison
-            var currentRenewal = new DateTimeOffset(renewalDate.Year, 1, 1, 0, 0, 0, renewalDate.Offset);
-            var targetYear = new DateTimeOffset(monthSheetDate.Year, 1, 1, 0, 0, 0, monthSheetDate.Offset);
-
-            if (targetYear < currentRenewal) return false;
-
-            //add interval until targetYear checks or passes
-            while (currentRenewal <= targetYear)
-            {
-                if (currentRenewal.Year == targetYear.Year)
+                if (category is null)
                 {
-                    return true;
+                    category = new CategoryModel { Name = categoryName, UserId = sheet.UserId };
+                    sheet.Categories.Add(category);
                 }
-                currentRenewal = currentRenewal.AddYears(interval);
+
+                category.Expenses.Add(new ExpenseModel
+                {
+                    Account = subscription.PaymentAccount,
+                    BuyDate = chargeDate,
+                    Name = subscription.Name,
+                    Seller = subscription.Seller,
+                    Spent = subscription.Value,
+                    UserId = sheet.UserId
+                });
             }
-            return false;
         }
-        #endregion
     }
 }

@@ -4,25 +4,27 @@
 
 1. A página chama `AddNewMonthSheetAsync`. No serviço, `CreateMonthSheet` obtém o identificador do utilizador e procura uma folha com o mesmo identificador ou período para esse utilizador.
 2. Quando a folha ainda não existe, o serviço copia as categorias e estimativas da configuração.
-3. O serviço consulta as subscrições e tenta acrescentar uma despesa por cobrança aplicável à categoria `Subscriptions`. A primeira cobrança e as renovações seguem caminhos diferentes.
-4. O serviço remove categorias vazias com esse nome e insere a folha em `MonthsSheets`. As despesas ficam incorporadas nas categorias da folha.
+3. [SubscriptionSchedule](../MoneyManager/Data/Models/Subscriptions/SubscriptionSchedule.cs) calcula a data de cobrança de cada subscrição para o mês da folha, sem consultar o MongoDB.
+4. O serviço reutiliza a categoria `Subscriptions` ou cria-a na primeira cobrança. Guarda a folha com as despesas incorporadas em `MonthsSheets`. Uma categoria predefinida mantém-se mesmo sem cobranças.
 
-Ao investigar uma despesa em falta, verifica por esta ordem o utilizador, o filtro de datas, a regra de recorrência, a categoria de destino e o documento guardado. Para repetir o teste, usa um período ainda sem folha numa base de testes. A criação verifica duplicados antes de processar as subscrições.
+Ao investigar uma despesa em falta, verifica o utilizador, as datas da subscrição, o intervalo, a categoria e o documento guardado. Usa uma base de testes e um período ainda sem folha. A criação verifica duplicados antes de processar as subscrições.
 
-## Problemas a verificar e testes de regressão
+## Testes de regressão
 
-Os casos seguintes resultam da leitura do código. Os resultados esperados servem de critérios para validar futuras correções.
+Para repetir os casos de calendário, usa uma subscrição fictícia de 2 € por cenário numa folha sem outras despesas. Confirma após recarregar que cada cobrança aumenta o total em 2 € e que os meses sem cobrança mantêm o total a zero.
 
-| Caso | Comportamento observado no código | Critério de aceitação |
+| Caso | Cenário | Critério de aceitação |
 | --- | --- | --- |
-| Subscrição ativa sem fim | O filtro exige `EndDate != null`. | Uma cobrança devida nesse mês aparece exatamente uma vez. |
-| Dezembro de 2026 com fim em janeiro de 2027 | O filtro compara ano e mês separadamente. Janeiro tem um número inferior a dezembro. | A cobrança de dezembro é incluída se estiver no período ativo. |
-| Categoria predefinida `Subscriptions` | O serviço verifica o nome, mas procura depois o identificador de uma categoria recém-criada. O `First()` pode falhar. | Reutilizar a categoria existente, preservar o seu identificador e acrescentar a despesa sem duplicar a categoria. |
-| Renovação a 31 num mês curto ou a 29 de fevereiro num ano comum | O construtor de data recebe diretamente o dia original, que pode ser inválido. | Aplicar a regra de calendário acordada sem lançar exceções. |
+| Mensal sem fim | Renovação a 31/12/2026, intervalo 1. | Uma despesa em 31/12, 31/01, 28/02, 31/03 e 30/04. |
+| Mudança de ano | Renovação a 10/12/2026 e fim a 01/01/2027. | Cobrar em dezembro e excluir janeiro. |
+| Categoria predefinida | Configurar `Subscriptions` antes de criar a folha. | Preservar o identificador e acrescentar as despesas sem duplicar a categoria. |
+| Anual | Renovação a 29/02/2024. | Cobrar a 28/02/2027 e 29/02/2028. |
+| Trimestral | Renovação a 31/01/2027, intervalo mensal 3. | Cobrar em janeiro e a 30 de abril, sem cobranças em fevereiro ou março. |
+| Primeira cobrança | Início a 10/01/2027 e renovação a 22/01/2027. | Cobrar apenas no dia 10 em janeiro. |
+| Fim inclusivo | Fim a 15/01/2027. Testar renovações a 15 e a 16. | Incluir apenas a do dia 15. |
+| Data civil | Renovação a 01/03/2027 às 00h15 com desvio +12h e fim nesse dia. | Cobrar em março, sem antecipar para fevereiro. |
 | Criação a partir da listagem | O callback em `SearchView.razor` devolve a tarefa de criação ao Blazor. | Criar uma folha para um mês em falta e confirmar que aparece uma única vez sem recarregar a página. Selecionar outro dia do mesmo mês e confirmar que o botão de criação fica inativo. |
 | Dois pedidos simultâneos para o mesmo mês | A consulta e a inserção são operações separadas. A existência de um índice único não foi confirmada. | Guardar apenas uma folha por utilizador e período, permitindo o mesmo mês a outro utilizador. |
-
-**Regras ainda por decidir.** Definir se a data de fim inclui o próprio dia, qual o fuso horário que determina o mês e como tratar dias inexistentes. Uma opção é cobrar no último dia disponível e preservar o dia original nos meses seguintes. Testar janeiro, fevereiro e março em sequência. Verificar também uma cobrança posterior à data de fim dentro do mesmo mês.
 
 ## Prioridades de manutenção
 
@@ -31,7 +33,7 @@ Os casos seguintes resultam da leitura do código. Os resultados esperados serve
    - **Identidade.** Rejeitar antes da consulta uma sessão anónima, a ausência de ambos os identificadores, um identificador só com espaços e um `oid` vazio mesmo com alternativa válida. Os quatro casos passaram.
    - **Isolamento.** Numa base local nova, criar uma conta de A e uma folha de janeiro de 2030 por utilizador. Com B, tentar ler, editar e eliminar os registos de A pelo identificador. Confirmar que continuam intactos. Com A, editar enviando `UserId` de B e verificar que os registos continuam em A. Eliminar os registos de A e confirmar que a folha de B permanece.
    - **Resultado.** Antes da correção, a edição da conta por A transferia-a para B. Após a correção, os testes de contas e folhas passaram. A configuração de A também manteve o proprietário após edição. Falta validar na interface com duas sessões reais de teste.
-3. **Corrigir as recorrências com testes.** Extrair o cálculo das datas para uma função independente do MongoDB. Cobrir os casos da tabela, a primeira cobrança, intervalos trimestrais e renovações anuais.
+3. **Recorrências corrigidas e validadas nos serviços.** Em MongoDB local, as seis folhas de dezembro de 2026 a abril de 2027 e de fevereiro de 2028 apresentaram as despesas, datas e totais esperados. Foram também verificadas a exclusão de renovações futuras e de intervalos iguais a zero e a reutilização da categoria. Consultar as [regras de calendário](DECISIONS.md).
 4. **Preservar a precisão monetária.** Existem valores em `double`, incluindo `SubscriptionModel.Value` e `CategoryModel.TotalSpent`. Avaliar `decimal` e BSON Decimal128. Antes de migrar, definir arredondamentos, testar uma cópia dos dados e comparar os totais por folha antes e depois.
 5. **Melhorar a persistência e a resposta da interface.** Verificar índices e duplicados antes de introduzir uma chave única por utilizador e mês normalizado. Avaliar conflitos em gravações com `ReplaceOne`. Substituir gradualmente `.Result` e operações síncronas por `await` desde a página até ao MongoDB.
 6. **Rever dependências e código obsoleto (prioridade média).** Antes de remover pacotes ou símbolos, verificar referências diretas e indiretas, incluindo Razor, injeção de dependências e recursos estáticos. Validar cada remoção com um restauro limpo, compilações Debug e Release sem erros nem avisos e testes das funcionalidades afetadas, incluindo gráficos e exportação para Excel quando aplicável.

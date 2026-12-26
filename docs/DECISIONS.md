@@ -43,6 +43,20 @@ As folhas antigas sem período ficam fora do índice. O serviço consulta as dat
 
 A atualização e a eliminação exigem o proprietário, o identificador e a mesma `Revision` lida pelo cliente. Uma atualização incrementa a versão atomicamente e conserva a data da folha. Em conflito, não se sobrepõem alterações. Ver [cenários de regressão](MAINTENANCE.md).
 
+## Alojamento Blazor
+
+**Manter Blazor Server em .NET 10 nesta fase.** A avaliação de `4d2221e` não identificou uma funcionalidade que exija a migração. Rever a decisão se surgirem páginas que beneficiem de HTML estático ou uma necessidade concreta de escolher a interatividade por página.
+
+| Aspeto | Aplicação atual | Blazor Web App com Interactive Server |
+| --- | --- | --- |
+| Alojamento | `Program.cs` regista Blazor Server e encaminha para `_Host.cshtml`. `_Layout.cshtml` carrega o tema e os scripts. | Mapear os componentes Razor, transferir a estrutura HTML para `App.razor` e configurar a interatividade em `Routes` e `HeadOutlet`. |
+| Interatividade | As folhas, os formulários e os gráficos dependem da ligação ao servidor. | Permite combinar páginas estáticas e interativas. As páginas interativas continuam a depender do circuito no servidor. |
+| Custo e risco | Mantém a configuração de autenticação e os recursos já utilizados. | Rever a autenticação em acessos diretos, a navegação, o carregamento de Radzen e a exportação JavaScript. Validar o estado após reconexão. |
+
+A migração por si só não elimina as ligações persistentes das folhas. Não foram medidos ganhos de desempenho. Referência técnica sobre [modos de renderização em .NET 10](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes?view=aspnetcore-10.0).
+
+**Critérios para um futuro protótipo.** Com duas contas fictícias, repetir o início e fim de sessão, o acesso direto e o isolamento. Criar uma folha com receita de 1,005 e despesas de 0,1 e 0,2. Confirmar saldo de 0,705, navegação, gráficos Radzen e exportação Excel após recarregar e após interromper e restabelecer a ligação. Verificar que não há despesas duplicadas nem perda silenciosa de edições. Comparar tempos de abertura com a versão atual nas mesmas condições.
+
 ## Registo futuro
 
 Para decisões sobre datas, dinheiro, identidade ou arquitetura, indicar a decisão, motivo, consequências, compatibilidade e referência quando disponível.

@@ -79,11 +79,7 @@
             </EditForm>
         </div>
         <div class="col-6 offset-md-1">
-            <HeaderComponent Title="Earnings">
-                <RightContent>
-                    @* <ExportButton Data=@MonthSheet.Earnings /> *@
-                </RightContent>
-            </HeaderComponent>
+            <HeaderComponent Title="Earnings" />
             <AutoTableComponent DataSource=@MonthSheet.Earnings
                                 TItem=EarningModel
                                 ViewMode=@ViewMode
@@ -150,11 +146,7 @@
     foreach (CategoryModel cat in MonthSheet.Categories)
     {
         <HeaderComponent Title=@cat.Name
-                         TitleFontSize="fs-4">
-            <RightContent>
-                @* <ExportButton Data=@cat.Expenses /> *@
-            </RightContent>
-        </HeaderComponent>
+                         TitleFontSize="fs-4" />
         <AutoTableComponent DataSource=@cat.Expenses
                             TItem=ExpenseModel
                             ViewMode=@ViewMode

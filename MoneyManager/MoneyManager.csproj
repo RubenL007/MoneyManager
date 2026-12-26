@@ -11,14 +11,12 @@
     <Content Remove="wwwroot/css/vendor/bootstrap/bootstrap.min.css;wwwroot/css/vendor/bootstrap/bootstrap.min.css.map" />
     <Content Include="wwwroot/css/vendor/bootstrap/bootstrap.min.css;wwwroot/css/vendor/bootstrap/bootstrap.min.css.map" />
     <PackageReference Include="ClosedXML" Version="0.105.1" />
-    <PackageReference Include="ClosedXML.Report" Version="0.2.12" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Identity.Web" Version="4.19.0" />
     <PackageReference Include="Microsoft.Identity.Web.UI" Version="4.19.0" />
     <PackageReference Include="MongoDB.Driver" Version="3.14.2" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Radzen.Blazor" Version="13.8.2" />
   </ItemGroup>
 

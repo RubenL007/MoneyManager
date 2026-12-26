@@ -18,15 +18,16 @@
     #endregion
 
     #region Properties
-    private List<PropertyInfo> Properties = new();
-    private int ListLevel = 0;
-    private int row = 1;
+    //Prevents the Guid field and the UserId of being rendered on the Data Table
+    private static readonly List<PropertyInfo> Properties = typeof(TItem).GetProperties()
+        .Where(p => p.PropertyType != typeof(Guid) && p.Name != nameof(Tenantable.UserId))
+        .ToList();
     #endregion
 
     #region Task GenerateDocumentAsync(IJSRuntime js, string filename)
     public async Task GenerateDocumentAsync(IJSRuntime js, string filename)
     {
-        var XLSStream = FillingDocument(Data, "Weather Forecast");
+        var XLSStream = FillingDocument(Data, "Money Manager");
         await js.InvokeVoidAsync("BlazorDownloadFile", filename, XLSStream);
     }
     #endregion
@@ -36,7 +37,8 @@
     {
         //https://closedxml.io/ClosedXML.Report/docs/en/Basic-concepts
 
-        var wb = new XLWorkbook();
+        int row = 1;
+        using var wb = new XLWorkbook();
         #region Excel file properties
         wb.Properties.Author = "the Author";
         wb.Properties.Title = "the Title";
@@ -66,6 +68,7 @@
         }
         row++;
         #endregion
+
         // Fill a cell with a date
         //var cellDateTime = ws.Cell(1, 2);
         //cellDateTime.Value = new DateTime(2010, 9, 2);
@@ -79,7 +82,7 @@
                 for (int propertyCount = 0; propertyCount < Properties.Count; propertyCount++)
                 {
                     ws.Cell(row, 1 + propertyCount).Value = ShowValue(data[itemCount], Properties[propertyCount]);
-                    ExportingLists(Data, itemCount, Properties, propertyCount, ws);
+                    ExportList(data[itemCount], Properties[propertyCount], ws, ref row);
                 }
                 row++;
             }
@@ -97,22 +100,21 @@
     #endregion
 
 
-    public void ExportingLists(List<TItem> data, int itemCount, List<PropertyInfo> properties, int propertyCount, IXLWorksheet ws)
+    private void ExportList(TItem record, PropertyInfo property, IXLWorksheet ws, ref int row)
     {
-        ListLevel = 1;
-        var value = Properties[propertyCount].GetValue(data[itemCount]);
+        var value = property.GetValue(record);
         //checks if value is a list
         if (value is System.Collections.IEnumerable enumerable && value is not string)
         {
             //adds this list property to keep track of the number of lists inside
             var elementType = value.GetType().GetGenericArguments().FirstOrDefault() ?? value.GetType().GetElementType();
-            int colOffset = ListLevel + 1;
+            const int colOffset = 2;
 
             #region Header cell
             //prints the type name
             row++;
             ws.Cell(row, colOffset)
-              .SetValue(GetFieldName(properties[propertyCount]))
+              .SetValue(GetFieldName(property))
               .Style.Font.SetBold();
             #endregion
 
@@ -225,41 +227,8 @@
     #endregion
     #endregion
 
-    #region Task OnInitializedAsync()
-    protected override Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        //Prevents the Guid field and the UserId of being rendered on the Data Table
-        if (Data?.Any() == true)
-        {
-            Properties = typeof(TItem).GetProperties()
-                .Where(p => p.PropertyType != typeof(Guid) && p.Name != nameof(Tenantable.UserId))
-                .ToList();
-        }
-
         if (string.IsNullOrWhiteSpace(Tooltip)) Tooltip = "Export as a new Excel Document";
-
-        return base.OnInitializedAsync();
     }
-    #endregion
-
-    #region Task OnParametersSetAsync()
-    protected override async Task OnParametersSetAsync()
-    {
-        await UpdateProperties();
-        await Task.CompletedTask;
-    }
-    #endregion
-
-    #region UpdateProperties()
-    private async Task UpdateProperties()
-    {
-        if (Properties != null && !Properties.Any())
-        {
-            Properties = typeof(TItem).GetProperties()
-                .Where(p => p.PropertyType != typeof(Guid) && p.Name != nameof(Tenantable.UserId))
-                .ToList();
-        }
-        await Task.CompletedTask;
-    }
-    #endregion
 }

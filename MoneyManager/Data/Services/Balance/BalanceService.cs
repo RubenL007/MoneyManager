@@ -25,7 +25,7 @@ namespace MoneyManager.Data.Services
         #region CreateBalance(BalanceModel balance)
         public string CreateBalance(BalanceModel balance)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             //fix DateTimeOffset error in mongo
             var start = new DateTime(balance.Date.Year, balance.Date.Month, 1);
@@ -39,7 +39,7 @@ namespace MoneyManager.Data.Services
             {
                 List<AccountModel> accounts = AccountService.SearchAccounts();
                 balance.Accounts = accounts;
-                balance.UserId = userId!;
+                balance.UserId = userId;
                 _balancesCollection.InsertOne(balance);
                 return "Balance saved sucessfully.";
             }
@@ -53,11 +53,12 @@ namespace MoneyManager.Data.Services
         #region UpdateBalance(BalanceModel balance)
         public string UpdateBalance(BalanceModel balance)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_balancesCollection.Find(a => a.UserId == userId
                                            && a.Id == balance.Id).Any())
             {
+                balance.UserId = userId;
                 _balancesCollection.ReplaceOne(a => a.UserId == userId 
                                                  && a.Id == balance.Id, balance);
                 return "Balance updated sucessfully.";
@@ -72,7 +73,7 @@ namespace MoneyManager.Data.Services
         #region BalanceModel GetBalance(Guid id)
         public BalanceModel GetBalance(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _balancesCollection.Find(a => a.UserId == userId
                                               && a.Id == id).FirstOrDefault();
@@ -82,7 +83,7 @@ namespace MoneyManager.Data.Services
         #region List<BalanceModel> SearchBalances()
         public List<BalanceModel> SearchBalances()
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _balancesCollection.Find(a => a.UserId == userId).ToList().OrderByDescending(b => b.Date).ToList();
         }
@@ -91,7 +92,7 @@ namespace MoneyManager.Data.Services
         #region DeleteBalance(Guid id)
         public string DeleteBalance(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_balancesCollection.Find(a => a.UserId == userId 
                                            && a.Id == id).Any())

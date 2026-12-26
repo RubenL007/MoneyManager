@@ -23,13 +23,13 @@ namespace MoneyManager.Data.Services.Subscriptions
         #region CreateSubscription(SubscriptionModel subscription)
         public string CreateSubscription(SubscriptionModel subscription)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             var subscriptionObj = _subscriptionsCollection.Find(a => a.UserId == userId
                                                                   && a.Id == subscription.Id).FirstOrDefault();
             if (subscriptionObj == null && !string.IsNullOrWhiteSpace(subscription.Name))
             {
-                subscription.UserId = userId!;
+                subscription.UserId = userId;
                 _subscriptionsCollection.InsertOne(subscription);
                 return "Subscription saved sucessfully.";
             }
@@ -43,11 +43,12 @@ namespace MoneyManager.Data.Services.Subscriptions
         #region UpdateSubscription(SubscriptionModel Subscription)
         public string UpdateSubscription(SubscriptionModel subscription)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_subscriptionsCollection.Find(a => a.UserId == userId
                                                && a.Id == subscription.Id).Any())
             {
+                subscription.UserId = userId;
                 _subscriptionsCollection.ReplaceOne(a => a.UserId == userId
                                                       && a.Id == subscription.Id, subscription);
                 return "Subscription updated successfully.";
@@ -62,7 +63,7 @@ namespace MoneyManager.Data.Services.Subscriptions
         #region SubscriptionModel GetSubscription(Guid id)
         public SubscriptionModel GetSubscription(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _subscriptionsCollection.Find(a => a.UserId == userId
                                                    && a.Id == id).FirstOrDefault();
@@ -72,7 +73,7 @@ namespace MoneyManager.Data.Services.Subscriptions
         #region List<SubscriptionModel> SearchSubscriptions()
         public List<SubscriptionModel> SearchSubscriptions()
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _subscriptionsCollection.Find(a => a.UserId == userId).ToList();
         }
@@ -81,7 +82,7 @@ namespace MoneyManager.Data.Services.Subscriptions
         #region DeleteSubscription(Guid id)
         public string DeleteSubscription(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_subscriptionsCollection.Find(a => a.UserId == userId
                                                 && a.Id == id).Any())

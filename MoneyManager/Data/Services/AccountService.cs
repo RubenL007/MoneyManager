@@ -23,13 +23,13 @@ namespace MoneyManager.Data.Services
         #region CreateAccount(AccountModel account)
         public string CreateAccount(AccountModel account)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             var accountObj = _accountsCollection.Find(a => a.UserId == userId
                                                       && a.Id == account.Id).FirstOrDefault();
             if (accountObj == null && !string.IsNullOrWhiteSpace(account.Name))
             {
-                account.UserId = userId!;
+                account.UserId = userId;
                 _accountsCollection.InsertOne(account);
                 return "Account saved sucessfully.";
             }
@@ -43,11 +43,12 @@ namespace MoneyManager.Data.Services
         #region UpdateAccount(AccountModel account)
         public string UpdateAccount(AccountModel account)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_accountsCollection.Find(a => a.UserId == userId
                                          && a.Id == account.Id).Any())
             {
+                account.UserId = userId;
                 _accountsCollection.ReplaceOne(a => a.UserId == userId 
                                                && a.Id == account.Id, account);
                 return "Account updated sucessfully.";
@@ -62,7 +63,7 @@ namespace MoneyManager.Data.Services
         #region AccountModel GetAccount(Guid id)
         public AccountModel GetAccount(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _accountsCollection.Find(a => a.UserId == userId
                                             && a.Id == id).FirstOrDefault();
@@ -72,7 +73,7 @@ namespace MoneyManager.Data.Services
         #region List<AccountModel> SearchAccounts()
         public List<AccountModel> SearchAccounts()
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _accountsCollection.Find(a => a.UserId == userId).ToList();
         }
@@ -81,7 +82,7 @@ namespace MoneyManager.Data.Services
         #region DeleteAccount(Guid id)
         public string DeleteAccount(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_accountsCollection.Find(a => a.UserId == userId 
                                          && a.Id == id).Any())

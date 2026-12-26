@@ -12,32 +12,26 @@ namespace MoneyManager.Shared.UserAuthentication
             this._authenticationStateAsync = authenticationStateAsync;
         }
 
-        public string? GetCurrentUserId()
+        public string GetCurrentUserId()
         {
-            try
+            var state = _authenticationStateAsync.GetAuthenticationStateAsync();
+            if (!state.IsCompleted)
             {
-                var authState = _authenticationStateAsync.GetAuthenticationStateAsync();
-                var user = authState.Result.User;
+                throw new UnauthorizedAccessException("Authentication state is not available.");
+            }
 
-                if (user.Identity?.IsAuthenticated ?? false)
-                {
-                    //Depending on the environment, development or production, gets the oid accordingly
-                    //https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference?utm_source=chatgpt.com#use-claims-to-reliably-identify-a-user
-                    string? userId = user.FindFirst("oid")?.Value
-                                     ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                    return userId;
-                }
-                else
-                {
-                    Console.WriteLine("User is not authenticated.");
-                    return null;
-                }
-            }
-            catch (Exception ex)
+            var identity = state.GetAwaiter().GetResult().User.Identity as ClaimsIdentity;
+            if (identity?.IsAuthenticated != true)
             {
-                Console.WriteLine($"Error retrieving UserId: {ex.Message}");
-                throw;
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
+
+            var userId = identity.FindFirst("oid")?.Value
+                         ?? identity.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            return !string.IsNullOrWhiteSpace(userId)
+                ? userId
+                : throw new UnauthorizedAccessException("A user identifier is required.");
         }
     }
 }

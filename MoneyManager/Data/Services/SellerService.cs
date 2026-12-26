@@ -23,13 +23,13 @@ namespace MoneyManager.Data.Services
         #region CreateSeller(SellerModel seller)
         public string CreateSeller(SellerModel seller)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             var sellerObj = _sellersCollection.Find(s => s.UserId == userId
                                                     && s.Id == seller.Id).FirstOrDefault();
             if (sellerObj == null && !string.IsNullOrWhiteSpace(seller.Name))
             {
-                seller.UserId = userId!;
+                seller.UserId = userId;
                 _sellersCollection.InsertOne(seller);
                 return "Seller saved sucessfully.";
             }
@@ -43,11 +43,12 @@ namespace MoneyManager.Data.Services
         #region UpdateSeller(SellerModel seller)
         public string UpdateSeller(SellerModel seller)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_sellersCollection.Find(s => s.UserId == userId
                                         && s.Id == seller.Id).Any())
             {
+                seller.UserId = userId;
                 _sellersCollection.ReplaceOne(s => s.UserId == userId
                                               && s.Id == seller.Id, seller);
                 return "Seller updated sucessfully.";
@@ -62,7 +63,7 @@ namespace MoneyManager.Data.Services
         #region SellerModel GetSeller(Guid id)
         public SellerModel GetSeller(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _sellersCollection.Find(s => s.UserId == userId
                                            && s.Id == id).FirstOrDefault();
@@ -72,7 +73,7 @@ namespace MoneyManager.Data.Services
         #region List<SellerModel> SearchSellers()
         public List<SellerModel> SearchSellers()
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _sellersCollection.Find(s => s.UserId == userId)
                                      .ToList();
@@ -82,7 +83,7 @@ namespace MoneyManager.Data.Services
         #region DeleteSeller(Guid id)
         public string DeleteSeller(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_sellersCollection.Find(s => s.UserId == userId
                                         && s.Id == id).Any())

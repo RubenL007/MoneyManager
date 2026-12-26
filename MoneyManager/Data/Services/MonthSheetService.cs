@@ -30,7 +30,7 @@ namespace MoneyManager.Data.Services
         #region CreateMonthSheet(MonthSheetModel monthSheet)
         public string CreateMonthSheet(MonthSheetModel monthSheet)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             //fix DateTimeOffset error in mongo
             var start = new DateTime(monthSheet.Date.Year, monthSheet.Date.Month, 1);
@@ -45,7 +45,7 @@ namespace MoneyManager.Data.Services
             {
                 ConfigurationModel configurationResponse = _configurationService.GetConfiguration();
 
-                monthSheet.UserId = userId!;
+                monthSheet.UserId = userId;
                 if (configurationResponse.DefaultCategories.Any()) monthSheet.Categories.AddRange(configurationResponse.DefaultCategories);
                 monthSheet.EstimatedEarned = configurationResponse.DefaultEstimatedEarned;
                 monthSheet.EstimatedSpent = configurationResponse.DefaultEstimatedSpent;
@@ -57,7 +57,7 @@ namespace MoneyManager.Data.Services
                     CategoryModel subscriptionsCategory = new()
                     {
                         Name = "Subscriptions",
-                        UserId = subscriptionsResponse.First().UserId
+                        UserId = userId
                     };
                     if (!monthSheet.Categories.Any(c => c.Name == "Subscriptions"))
                     {
@@ -74,7 +74,7 @@ namespace MoneyManager.Data.Services
                             Name = sub.Name,
                             Seller = sub.Seller,
                             Spent = sub.Value,
-                            UserId = sub.UserId
+                            UserId = userId
                         };
                         #endregion
                         if (sub.StartDate != null && sub.StartDate.Value.Year == monthSheet.Date.Year
@@ -132,11 +132,12 @@ namespace MoneyManager.Data.Services
         #region UpdateMonthSheet(MonthSheetModel monthSheet)
         public string UpdateMonthSheet(MonthSheetModel monthSheet)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_monthsCollection.Find(m => m.UserId == userId
                                        && m.Id == monthSheet.Id).Any())
             {
+                monthSheet.UserId = userId;
                 _monthsCollection.ReplaceOne(m => m.UserId == userId
                                              && m.Id == monthSheet.Id, monthSheet);
                 return "Month Sheet updated successfully.";
@@ -151,7 +152,7 @@ namespace MoneyManager.Data.Services
         #region MonthSheetModel GetMonthSheet(Guid id)
         public MonthSheetModel GetMonthSheet(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _monthsCollection.Find(m => m.UserId == userId
                                           && m.Id == id).FirstOrDefault();
@@ -161,7 +162,7 @@ namespace MoneyManager.Data.Services
         #region List<MonthSheetModel> SearchMonthSheets()
         public List<MonthSheetModel> SearchMonthSheets()
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _monthsCollection.Find(m => m.UserId == userId)
                                     .ToList();
@@ -171,7 +172,7 @@ namespace MoneyManager.Data.Services
         #region DeleteMonthSheet(Guid id)
         public string DeleteMonthSheet(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_monthsCollection.Find(m => m.UserId == userId
                                        && m.Id == id).Any())

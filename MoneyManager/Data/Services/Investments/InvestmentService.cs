@@ -23,13 +23,13 @@ namespace MoneyManager.Data.Services.Investments
         #region CreateInvestment(InvestmentModel investment)
         public string CreateInvestment(InvestmentModel investment)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             var investmentObj = _investmentsCollection.Find(a => a.UserId == userId
                                                               && a.Id == investment.Id).FirstOrDefault();
             if (investmentObj == null && !string.IsNullOrWhiteSpace(investment.Name))
             {
-                investment.UserId = userId!;
+                investment.UserId = userId;
                 _investmentsCollection.InsertOne(investment);
                 return "Investment saved sucessfully.";
             }
@@ -43,11 +43,12 @@ namespace MoneyManager.Data.Services.Investments
         #region UpdateInvestment(InvestmentModel investment)
         public string UpdateInvestment(InvestmentModel investment)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_investmentsCollection.Find(a => a.UserId == userId
                                               && a.Id == investment.Id).Any())
             {
+                investment.UserId = userId;
                 _investmentsCollection.ReplaceOne(a => a.UserId == userId
                                                     && a.Id == investment.Id, investment);
                 return "Investment updated sucessfully.";
@@ -62,7 +63,7 @@ namespace MoneyManager.Data.Services.Investments
         #region InvestmentModel GetInvestment(Guid id)
         public InvestmentModel GetInvestment(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _investmentsCollection.Find(a => a.UserId == userId
                                                  && a.Id == id).FirstOrDefault();
@@ -72,7 +73,7 @@ namespace MoneyManager.Data.Services.Investments
         #region List<InvestmentModel> SearchInvestments()
         public List<InvestmentModel> SearchInvestments()
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _investmentsCollection.Find(a => a.UserId == userId).ToList();
         }
@@ -81,7 +82,7 @@ namespace MoneyManager.Data.Services.Investments
         #region DeleteInvestment(Guid id)
         public string DeleteInvestment(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_investmentsCollection.Find(a => a.UserId == userId
                                               && a.Id == id).Any())

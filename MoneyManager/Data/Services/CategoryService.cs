@@ -23,13 +23,13 @@ namespace MoneyManager.Data.Services
         #region CreateCategory(CategoryModel category)
         public string CreateCategory(CategoryModel category)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             var categoryObj = _categoriesCollection.Find(c => c.UserId == userId
                                                          && c.Id == category.Id).FirstOrDefault();
             if (categoryObj == null && !string.IsNullOrWhiteSpace(category.Name))
             {
-                category.UserId = userId!;
+                category.UserId = userId;
                 _categoriesCollection.InsertOne(category);
                 return "Category saved sucessfully.";
             }
@@ -43,11 +43,12 @@ namespace MoneyManager.Data.Services
         #region UpdateCategory(CategoryModel category)
         public string UpdateCategory(CategoryModel category)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_categoriesCollection.Find(c => c.UserId == userId 
                                            && c.Id == category.Id).Any())
             {
+                category.UserId = userId;
                 _categoriesCollection.ReplaceOne(c => c.UserId == userId
                                                  && c.Id == category.Id, category);
                 return "Category updated sucessfully.";
@@ -62,7 +63,7 @@ namespace MoneyManager.Data.Services
         #region CategoryModel GetCategory(Guid id)
         public CategoryModel GetCategory(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             return _categoriesCollection.Find(c => c.UserId == userId 
                                               && c.Id == id).FirstOrDefault();
@@ -72,7 +73,7 @@ namespace MoneyManager.Data.Services
         #region List<CategoryModel> SearchCategories()
         public List<CategoryModel> SearchCategories()
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             var cenas =  _categoriesCollection.Find(c => c.UserId == userId)
                                         .ToList();
@@ -83,7 +84,7 @@ namespace MoneyManager.Data.Services
         #region DeleteCategory(Guid id)
         public string DeleteCategory(Guid id)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
             if (_categoriesCollection.Find(c => c.UserId == userId 
                                            && c.Id == id).Any())

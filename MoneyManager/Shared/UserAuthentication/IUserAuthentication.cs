@@ -2,6 +2,6 @@
 {
     public interface IUserAuthentication
     {
-        string? GetCurrentUserId();
+        string GetCurrentUserId();
     }
 }

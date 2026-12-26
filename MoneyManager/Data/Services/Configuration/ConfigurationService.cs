@@ -23,8 +23,9 @@ namespace MoneyManager.Data.Services.Configuration
         #region UpdateConfiguration(ConfigurationModel configuration)
         public string UpdateConfiguration(ConfigurationModel configuration)
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
 
+            configuration.UserId = userId;
             if (_configurationsCollection.Find(a => a.UserId == userId
                                          && a.Id == configuration.Id).Any())
             {
@@ -34,7 +35,6 @@ namespace MoneyManager.Data.Services.Configuration
             }
             else
             {
-                configuration.UserId = userId!;
                 _configurationsCollection.InsertOne(configuration);
 
                 return "Configuration created with success.";
@@ -45,7 +45,7 @@ namespace MoneyManager.Data.Services.Configuration
         #region ConfigurationModel GetConfiguration()
         public ConfigurationModel GetConfiguration()
         {
-            string? userId = _userAuthentication.GetCurrentUserId();
+            var userId = _userAuthentication.GetCurrentUserId();
             var response = _configurationsCollection.Find(a => a.UserId == userId).FirstOrDefault();
             if (response == null)
             {

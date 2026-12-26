@@ -57,6 +57,16 @@ A migração por si só não elimina as ligações persistentes das folhas. Não
 
 **Critérios para um futuro protótipo.** Com duas contas fictícias, repetir o início e fim de sessão, o acesso direto e o isolamento. Criar uma folha com receita de 1,005 e despesas de 0,1 e 0,2. Confirmar saldo de 0,705, navegação, gráficos Radzen e exportação Excel após recarregar e após interromper e restabelecer a ligação. Verificar que não há despesas duplicadas nem perda silenciosa de edições. Comparar tempos de abertura com a versão atual nas mesmas condições.
 
+## Seleção do SDK
+
+O [global.json](../global.json) define `11.0.100` como mínimo. Com `latestFeature` e `allowPrerelease: false`, a CLI e o Visual Studio devem selecionar o SDK estável mais recente instalado na série 11.0. A escolha acompanha o ambiente já validado e permite atualizar o SDK sem mudar automaticamente para outra série. O projeto continua a visar `net10.0` e a execução requer o runtime ASP.NET Core 10. Ver [regras do global.json](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json).
+
+Na raiz, comparar `dotnet --list-sdks` com `dotnet --version`. Sem qualquer SDK 11.0 estável compatível, instalar um dessa série. Ter apenas o SDK 10 ou 12 não basta.
+
+- Com apenas o SDK 11.0.101 instalado, a CLI e o MSBuild do Visual Studio selecionaram 11.0.101 na ausência de 11.0.100.
+- Num ensaio isolado com o SDK real 11.0.101 e diretórios simulados para 10.0.100, 11.0.100, 11.0.200-preview.1, 11.1.100 e 12.0.100, a CLI selecionou 11.0.101.
+- Em cópia limpa da solução com este ficheiro, o restauro e as compilações Debug e Release passaram para `net10.0` na CLI e no MSBuild do Visual Studio. O Visual Studio também recompilou ambas as configurações sem erros nem avisos.
+
 ## Registo futuro
 
 Para decisões sobre datas, dinheiro, identidade ou arquitetura, indicar a decisão, motivo, consequências, compatibilidade e referência quando disponível.

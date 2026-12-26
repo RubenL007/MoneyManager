@@ -46,7 +46,7 @@ Para repetir os casos de calendário, usa uma subscrição fictícia de 2 € po
    - **Validação.** Restauros limpos e compilações Debug e Release sem erros nem avisos no projeto. A auditoria NuGet não assinalou vulnerabilidades nas dependências diretas ou transitivas. O gráfico circular Radzen gerou HTML no servidor. A interação no navegador ficou por verificar.
    - **Regressão Excel.** Exportar duas vezes a mesma lista de contas fictícias sem sair da página. Reabrir ambos os livros e confirmar o cabeçalho na primeira linha e a primeira conta na segunda. O teste passou, tal como a [verificação dos montantes na folha mensal](DECISIONS.md). O separador genérico passou de `Weather Forecast` para `Money Manager`.
 7. **Modernização do Blazor Server — avaliação concluída.** Manter a arquitetura atual nesta fase. Consultar a [comparação e os critérios para um futuro protótipo](DECISIONS.md). Não foi realizada uma migração nem um protótipo.
-8. **Definir a política de seleção do SDK com `global.json` (prioridade baixa).** Escolher a versão de referência e as regras de avanço automático (`rollForward`). Na raiz da solução, confirmar com `dotnet --version` a seleção prevista quando existem vários SDK instalados e quando falta a versão de referência. Validar o restauro e as compilações Debug e Release para `net10.0` sem erros nem avisos na linha de comandos e no Visual Studio.
+8. **Seleção do SDK — definida e validada.** O [global.json](../global.json) seleciona um SDK estável da série 11.0 para compilar a aplicação em `net10.0`. Consultar a [decisão e os cenários de validação](DECISIONS.md).
 
 ## Como manter este guia atualizado
 

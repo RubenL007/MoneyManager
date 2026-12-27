@@ -120,6 +120,7 @@
 
     #region Properties
     public InvestmentModel Investment = null!;
+    private readonly EditSnapshot<InvestmentModel> original = new(item => item.Id);
     public List<AccountModel> Accounts = new();
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
@@ -144,6 +145,7 @@
     private async Task GetDataAsync(Guid investmentId)
     {
         Investment = investmentService.GetInvestment(investmentId);
+        original.Capture(Investment);
         Accounts = await accountService.SearchAccountsAsync();
         StateHasChanged();
         await Task.CompletedTask;
@@ -153,7 +155,8 @@
     #region Task UpdateInvestment()
     private async Task UpdateInvestment()
     {
-        investmentService.UpdateInvestment(Investment);
+        if (original.HasChanges(Investment))
+            investmentService.UpdateInvestment(Investment);
         await GetDataAsync(Investment.Id);
         ViewMode = ViewModeEnum.View;
         await Task.CompletedTask;

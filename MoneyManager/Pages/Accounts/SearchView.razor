@@ -41,6 +41,7 @@
     #region Properties
     AccountModel Account = new();
     List<AccountModel> Accounts = new();
+    private readonly EditSnapshot<AccountModel> originals = new(item => item.Id);
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
@@ -56,6 +57,7 @@
     private async Task SearchAccounts()
     {
         Accounts = await accountService.SearchAccountsAsync();
+        originals.Reset(Accounts);
         StateHasChanged();
         await Task.CompletedTask;
     }
@@ -77,7 +79,7 @@
     #region Task UpdateAccounts()
     private async Task UpdateAccounts()
     {
-        foreach (var account in Accounts)
+        foreach (var account in Accounts.Where(originals.HasChanges))
         {
             accountService.UpdateAccount(account);
         }

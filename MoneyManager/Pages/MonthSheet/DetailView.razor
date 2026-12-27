@@ -208,6 +208,7 @@ else
     public ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
+    private readonly EditSnapshot<MonthSheetModel> original = new(item => item.Id);
     private bool loaded;
     private bool busy;
     private string? message;
@@ -222,6 +223,7 @@ else
         }
 
         MonthSheet = sheet;
+        original.Capture(sheet);
         Categories = await categoryService.SearchCategoriesAsync();
         Sellers = await sellerService.SearchSellersAsync();
         Accounts = await accountService.SearchAccountsAsync();
@@ -246,6 +248,11 @@ else
     private async Task SaveChangesAsync(bool delete)
     {
         if (busy) return;
+        if (!delete && !original.HasChanges(MonthSheet))
+        {
+            ViewMode = ViewModeEnum.View;
+            return;
+        }
         busy = true;
         try
         {
@@ -264,6 +271,7 @@ else
                 return;
             }
 
+            original.Capture(MonthSheet);
             await FillDonutChartData();
             ViewMode = ViewModeEnum.View;
         }

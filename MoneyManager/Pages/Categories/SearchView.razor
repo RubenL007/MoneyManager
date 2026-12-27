@@ -42,6 +42,7 @@
     #region Properties
     CategoryModel Category = new();
     List<CategoryModel> Categories = new();
+    private readonly EditSnapshot<CategoryModel> originals = new(item => item.Id);
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
@@ -57,6 +58,7 @@
     private async Task SearchCategories()
     {
         Categories = await categoryService.SearchCategoriesAsync();
+        originals.Reset(Categories);
         StateHasChanged();
         await Task.CompletedTask;
     }
@@ -78,7 +80,7 @@
     #region Task UpdateCategories()
     private async Task UpdateCategories()
     {
-        foreach (var category in Categories)
+        foreach (var category in Categories.Where(originals.HasChanges))
         {
             categoryService.UpdateCategory(category);
         }

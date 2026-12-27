@@ -116,6 +116,7 @@
     #region Properties
     BalanceModel Balance = new();
     List<BalanceModel> Balances = new();
+    private readonly EditSnapshot<BalanceModel> originals = new(item => item.Id);
     List<ChartAccountModel> ChartAccounts = new();
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
@@ -132,6 +133,7 @@
     private async Task SearchBalances()
     {
         Balances = BalanceService.SearchBalances();
+        originals.Reset(Balances);
         hasDuplicates = Balances.GroupBy(b => b.Date.Date).Any(g => g.Count() > 1);
         message = null;
         if (Balances.Any())
@@ -181,6 +183,7 @@
             if (await BalanceService.CreateBalanceAsync(balance))
             {
                 Balances.Add(balance);
+                originals.Capture(balance);
                 Balances = Balances.OrderByDescending(b => b.Date.Date).ToList();
             }
             else
@@ -203,7 +206,7 @@
     {
         if (hasDuplicates) return;
         message = null;
-        foreach (var balance in Balances)
+        foreach (var balance in Balances.Where(originals.HasChanges))
         {
             if (!await BalanceService.UpdateBalanceAsync(balance))
             {

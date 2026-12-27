@@ -38,6 +38,7 @@
     #region Properties
     SellerModel Seller = new();
     List<SellerModel> Sellers = new();
+    private readonly EditSnapshot<SellerModel> originals = new(item => item.Id);
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
@@ -53,6 +54,7 @@
     private async Task SearchSellers()
     {
         Sellers = await sellerService.SearchSellersAsync();
+        originals.Reset(Sellers);
         StateHasChanged();
         await Task.CompletedTask;
     }
@@ -74,7 +76,7 @@
     #region Task UpdateSellers()
     private async Task UpdateSellers()
     {
-        foreach (var seller in Sellers)
+        foreach (var seller in Sellers.Where(originals.HasChanges))
         {
             sellerService.UpdateSeller(seller);
         }

@@ -84,7 +84,8 @@
     private string? error;
     public ConfigurationModel Configuration { get; set; } = new();
     public List<SubscriptionModel> Subscriptions { get; set; } = new();
-    public List<SubscriptionModel> SubscriptionsBackup { get; set; } = new();
+    private readonly EditSnapshot<SubscriptionModel> originalSubscriptions = new(item => item.Id);
+    private readonly EditSnapshot<ConfigurationModel> originalConfiguration = new(item => item.Id);
     public List<CategoryModel> Categories = new();
     public CategoryModel NewCategory = new();
     public List<AccountModel> Accounts = new();
@@ -98,6 +99,7 @@
         try
         {
             Configuration = await configurationService.GetConfigurationAsync();
+            originalConfiguration.Capture(Configuration);
         }
         catch (ConfigurationConflictException ex)
         {
@@ -152,7 +154,7 @@
     public async Task SearchSubscriptionsAsync()
     {
         Subscriptions = await subscriptionService.SearchSubscriptionsAsync();
-        SubscriptionsBackup = Subscriptions.ToList();
+        originalSubscriptions.Reset(Subscriptions);
         await Task.CompletedTask;
     }
     #endregion
@@ -160,17 +162,12 @@
     #region Task UpdateSubscriptions()
     private async Task UpdateSubscriptions()
     {
-        foreach (var sub in Subscriptions)
+        foreach (var sub in Subscriptions.Where(originalSubscriptions.HasChanges))
         {
-            Console.WriteLine(sub.EndDate);
-            if (SubscriptionsBackup.Any(x => x.Id == sub.Id))
-            {
-                subscriptionService.UpdateSubscription(sub);
-            }
+            if (originalSubscriptions.IsNew(sub))
+                subscriptionService.CreateSubscription(sub);
             else
-            {
-                subscriptionService.CreateSubscription(sub);   
-            }
+                subscriptionService.UpdateSubscription(sub);
         }
         await SearchSubscriptionsAsync();
         ViewMode = ViewModeEnum.View;
@@ -184,10 +181,14 @@
     {
         try
         {
-            if (!await configurationService.UpdateConfigurationAsync(Configuration))
+            if (originalConfiguration.HasChanges(Configuration))
             {
-                error = "Configuration could not be saved. Reload to check the current settings.";
-                return;
+                if (!await configurationService.UpdateConfigurationAsync(Configuration))
+                {
+                    error = "Configuration could not be saved. Reload to check the current settings.";
+                    return;
+                }
+                originalConfiguration.Capture(Configuration);
             }
         }
         catch (ConfigurationConflictException ex)

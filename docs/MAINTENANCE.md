@@ -91,9 +91,15 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 #### 12. Impedir que gravações antigas substituam alterações recentes
 
-**Reproduzido nos saldos.** Ler duas cópias do mesmo saldo, gravar 123 na primeira e 456 na segunda. Ficou 456 sem aviso. **Código.** Contas, categorias, vendedores, subscrições, investimentos e configuração também usam substituições sem controlo de versão. Várias páginas regravam listas inteiras. [ConfigurationView](../MoneyManager/Pages/Configuration/ConfigurationView.razor) grava configuração e subscrições em passos independentes.
+**Problema.** Guardar uma lista inteira podia substituir alterações feitas noutra sessão, mesmo em registos que o utilizador não editou. Para o mesmo saldo, a auditoria reproduziu duas gravações sucessivas de cópias antigas sem aviso.
 
-**Aceitação.** Gravar apenas os itens alterados. Validar proprietário e versão na operação de escrita e verificar o resultado. Repetir com duas sessões a editar o mesmo registo e registos diferentes. Recusar edições e eliminações desatualizadas, preservar as alterações locais e indicar quais as operações que falharam se uma gravação em lote ficar incompleta.
+**12.1 — Implementado, em revisão.** Cada página compara os valores atuais com uma [cópia em memória](../MoneyManager/Shared/EditSnapshot.cs) dos dados carregados. Contas, categorias, vendedores, saldos, configurações, subscrições, investimentos e folhas mensais só enviam documentos novos ou alterados. Alterações em listas internas contam como alterações do documento. A passagem do tempo não conta como edição de uma subscrição. Sem novos campos ou índices.
+
+**Verificação local.** No MongoDB local, com dados sintéticos e os métodos das sete páginas executados num simulador Blazor, guardar sem alterações gerou zero escritas. Entre 100 contas, alterar um nome gerou uma escrita. Repor o nome antes de gravar gerou zero. Duas sessões gravaram contas diferentes e ambas as alterações permaneceram. Também passaram a criação de uma subscrição, alterações em dados internos e a gravação repetida sem alterações.
+
+**Regressão manual.** Abrir duas sessões antes de editar. Alterar contas distintas, gravar ambas e recarregar. Repetir com saldos de dias diferentes. Alterar apenas uma subscrição e confirmar que os valores da configuração permanecem intactos. Verificar no navegador que as folhas sem alterações mantêm a revisão.
+
+**12.2 e 12.3 — Pendentes.** Duas sessões ainda podem substituir alterações ao mesmo registo nos serviços sem controlo de versão. Validar proprietário e versão ao editar e eliminar, verificar o resultado e preservar alterações locais em caso de conflito. Identificar os itens em falta quando uma gravação em lote falhar. A [configuração e as subscrições](../MoneyManager/Pages/Configuration/ConfigurationView.razor) continuam a ser gravadas em passos independentes.
 
 #### 13. Validar dados antes da gravação e alinhar o calendário
 

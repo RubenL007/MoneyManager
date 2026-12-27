@@ -73,6 +73,16 @@ A [sessão](../MoneyManager/Shared/Demo/DemoSession.cs) escolhe a base antes de 
 
 A aplicação guarda no armazenamento protegido do separador um identificador aleatório associado ao utilizador autenticado, apenas após inserir os exemplos. Repor cria uma sessão nova. Ao repor ou sair, a limpeza abrange apenas os exemplos da sessão anterior. Fechar o separador sem sair ou perder a ligação durante a limpeza pode deixar documentos na base de demonstração. Não existe expiração automática.
 
+## Unicidade de saldos e configurações
+
+Cada utilizador pode guardar um saldo por dia civil. O serviço consulta primeiro as datas do titular no MongoDB, incluindo as representações antigas com hora e desvio originais. Nos novos saldos, incluindo os de demonstração, conserva o dia escolhido e fixa a hora em 00:00 UTC sem converter o instante. O índice único sobre `UserId` e `Date` abrange datas em formato de documento e protege as inserções concorrentes normalizadas. Datas antigas em formato de lista ficam fora do índice. Qualquer outro escritor tem de seguir a mesma normalização. A edição altera apenas as contas.
+
+Nas configurações, o índice único sobre `UserId` abrange toda a coleção. Em acessos simultâneos, o primeiro pedido cria a configuração e os restantes recuperam o mesmo documento.
+
+Se houver configurações duplicadas, o MongoDB recusa a criação do índice e a aplicação bloqueia a criação de novas configurações até à reconciliação. As contas com uma única configuração continuam a poder consultá-la e editá-la. A conta MongoDB precisa de criar índices nas duas coleções, incluindo na demonstração.
+
+Antes da instalação, verificar numa cópia autorizada os grupos com mais de um saldo por proprietário e dia civil ou mais de uma configuração por proprietário. Perante duplicados, preservar uma cópia, comparar contas, valores, estimativas e categorias com o titular e obter autorização para consolidar os dados. Confirmar novamente as contagens e os valores depois da reconciliação. A aplicação não escolhe uma configuração arbitrária nem elimina duplicados automaticamente.
+
 ## Registo futuro
 
 Para decisões sobre datas, dinheiro, identidade ou arquitetura, indicar a decisão, motivo, consequências, compatibilidade e referência quando disponível.

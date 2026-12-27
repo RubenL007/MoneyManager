@@ -12,6 +12,15 @@
                         SaveOnClick=@(x => UpdateBalances())>
 </DefaultHeaderComponent>
 
+@if (hasDuplicates)
+{
+    <p role="alert">Multiple balances exist for the same day. Review them before saving.</p>
+}
+@if (message is not null)
+{
+    <p role="alert">@message</p>
+}
+
 <CardComponent @key=@Balances>
     <ChartComponent>
         <LineChartComponent ChartTitle="Balances Overview">
@@ -45,7 +54,7 @@
             <ButtonComponent OnClick=@(x => AddNewBalance())
                              ButtonType=@ButtonTypeEnum.Add
                              DisplayName="Add New Balance"
-                             ViewMode=@(creating || Balances.Any(b => b.Date.Year == Balance.Date.Year && b.Date.Month == Balance.Date.Month) ? ViewModeEnum.View : ViewMode) />
+                             ViewMode=@(creating || Balance.Date == default || Balances.Any(b => b.Date.Date == Balance.Date.Date) ? ViewModeEnum.View : ViewMode) />
         </div>
         <div class="col-auto">
             <EditForm Model=@Balance>
@@ -123,6 +132,8 @@
     private async Task SearchBalances()
     {
         Balances = BalanceService.SearchBalances();
+        hasDuplicates = Balances.GroupBy(b => b.Date.Date).Any(g => g.Count() > 1);
+        message = null;
         if (Balances.Any())
         {
             ChartAccounts.Clear();
@@ -155,20 +166,31 @@
     }
     #endregion
 
+    private string? message;
+    private bool hasDuplicates;
     private bool creating;
 
     private async Task AddNewBalance()
     {
-        if (creating) return;
+        if (creating || Balance.Date == default) return;
         creating = true;
         try
         {
+            message = null;
             var balance = new BalanceModel { Date = Balance.Date };
             if (await BalanceService.CreateBalanceAsync(balance))
             {
                 Balances.Add(balance);
-                Balances = Balances.OrderByDescending(b => b.Date).ToList();
+                Balances = Balances.OrderByDescending(b => b.Date.Date).ToList();
             }
+            else
+            {
+                message = "A balance already exists for this day. Reload to see changes from another session.";
+            }
+        }
+        catch (MongoDB.Driver.MongoCommandException ex) when (ex.Code == 11000)
+        {
+            message = "Duplicate balance records prevent creation of the daily index. Please request a review.";
         }
         finally
         {
@@ -179,9 +201,15 @@
     #region Task UpdateBalances()
     private async Task UpdateBalances()
     {
+        if (hasDuplicates) return;
+        message = null;
         foreach (var balance in Balances)
         {
-            BalanceService.UpdateBalance(balance);
+            if (!await BalanceService.UpdateBalanceAsync(balance))
+            {
+                message = "A balance could not be saved. Check the original date and whether it still exists.";
+                return;
+            }
         }
         await SearchBalances();
         ViewMode = ViewModeEnum.View;

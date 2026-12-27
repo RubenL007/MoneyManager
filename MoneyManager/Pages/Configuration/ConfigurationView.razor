@@ -3,6 +3,7 @@
 @using MoneyManager.Data.Interface.Subscriptions
 @using MoneyManager.Data.Models
 @using MoneyManager.Data.Models.Configuration
+@using MoneyManager.Data.Services.Configuration
 @using MoneyManager.Data.Models.Subscriptions
 
 @inject MoneyManager.Data.Interface.Configuration.IConfiguration configurationService
@@ -10,6 +11,12 @@
 @inject ISubscription subscriptionService
 @inject IAccount accountService
 @inject ISeller sellerService
+
+@if (error is not null)
+{
+    <p role="alert">@error</p>
+    return;
+}
 
 <EditForm Model=@Configuration>
     <CardComponent>
@@ -74,6 +81,7 @@
 
 @code {
     #region Properties
+    private string? error;
     public ConfigurationModel Configuration { get; set; } = new();
     public List<SubscriptionModel> Subscriptions { get; set; } = new();
     public List<SubscriptionModel> SubscriptionsBackup { get; set; } = new();
@@ -87,7 +95,15 @@
     #region Task OnInitializedAsync()
     protected override async Task OnInitializedAsync()
     {
-        await GetConfiguration();
+        try
+        {
+            Configuration = await configurationService.GetConfigurationAsync();
+        }
+        catch (ConfigurationConflictException ex)
+        {
+            error = ex.Message;
+            return;
+        }
         await SearchCategories();
         await SearchSubscriptionsAsync();
         await SearchAccounts();
@@ -97,25 +113,6 @@
     #endregion
 
     #region Configuration
-    #region Task GetConfiguration()
-    private async Task GetConfiguration()
-    {
-        Configuration = configurationService.GetConfiguration();
-        StateHasChanged();
-        await Task.CompletedTask;
-    }
-    #endregion
-
-    #region Task UpdateConfiguration()
-    private async Task UpdateConfiguration()
-    {
-        configurationService.UpdateConfiguration(Configuration);
-        await GetConfiguration();
-        ViewMode = ViewModeEnum.View;
-        await Task.CompletedTask;
-    }
-    #endregion
-
     #region Task SearchCategories()
     private async Task SearchCategories()
     {
@@ -185,7 +182,19 @@
     #region Task UpdateAllAsync()
     public async Task UpdateAllAsync()
     {
-        await UpdateConfiguration();
+        try
+        {
+            if (!await configurationService.UpdateConfigurationAsync(Configuration))
+            {
+                error = "Configuration could not be saved. Reload to check the current settings.";
+                return;
+            }
+        }
+        catch (ConfigurationConflictException ex)
+        {
+            error = ex.Message;
+            return;
+        }
         await UpdateSubscriptions();
     }
     #endregion

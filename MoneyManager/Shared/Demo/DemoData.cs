@@ -3,6 +3,7 @@ using MoneyManager.Data.Models.Balance;
 using MoneyManager.Data.Models.Configuration;
 using MoneyManager.Data.Models.Subscriptions;
 using MoneyManager.Data.Services;
+using MoneyManager.Data.Services.Configuration;
 using MongoDB.Driver;
 
 namespace MoneyManager.Shared.Demo;
@@ -49,6 +50,9 @@ internal sealed class DemoData
         var now = DateTimeOffset.Now;
         var months = database.GetCollection<MonthSheetModel>("MonthsSheets");
         await MonthSheetService.CreatePeriodIndexAsync(months, CancellationToken.None);
+
+        await BalanceService.CreateDateIndexAsync(database.GetCollection<BalanceModel>("Balances"), CancellationToken.None);
+        await ConfigurationService.CreateOwnerIndexAsync(database.GetCollection<ConfigurationModel>("Configurations"), CancellationToken.None);
 
         async Task InsertAsync<T>(string collection, List<T> documents) where T : Tenantable
         {
@@ -366,7 +370,7 @@ internal sealed class DemoData
 
         BalanceModel Balance(int offset, params decimal[] values) => new()
         {
-            Date = now.AddMonths(offset),
+            Date = BalanceModel.NormalizeDate(now.AddMonths(offset)),
             Accounts = Accounts.Select((account, index) => new AccountModel
             {
                 Id = account.Id,

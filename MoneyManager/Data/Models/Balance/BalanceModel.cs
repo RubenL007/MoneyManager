@@ -13,6 +13,9 @@ namespace MoneyManager.Data.Models.Balance
         //Because Radzen charts don't support DateTimeOffset, this way I can bind a property
         public DateTime ChartDate => Date.DateTime;
 
+        // Preserve the selected civil day, even when the offset crosses a UTC day boundary.
+        internal static DateTimeOffset NormalizeDate(DateTimeOffset date) => new(date.Date, TimeSpan.Zero);
+
         public List<AccountModel> Accounts { get; set; } = new List<AccountModel>();
 
         public decimal TotalValue => Accounts.Sum(a => a.Value);

@@ -96,6 +96,10 @@
             message = await change() ? null : conflict;
             await ReloadAsync();
         }
+        catch (MoneyManager.Data.Services.Configuration.ConfigurationConflictException ex)
+        {
+            message = ex.Message;
+        }
         finally
         {
             busy = false;

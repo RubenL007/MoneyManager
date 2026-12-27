@@ -79,11 +79,15 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 **Limites.** O ensaio não contactou o Azure nem simulou a expiração de uma sessão Blazor já aberta. Em ambiente de teste, confirmar o emissor publicado e verificar que, após expirar a autenticação, o circuito fecha e o acesso exige autenticação válida.
 
-#### 11. Garantir um saldo mensal e uma configuração por utilizador
+#### 11. Garantir um saldo por dia e uma configuração por utilizador
 
-**Reproduzido.** Em [BalanceService](../MoneyManager/Data/Services/Balance/BalanceService.cs), 12 pedidos concorrentes com dias diferentes de março de 2031 produziram 4 saldos numa execução e 5 noutra. Em [ConfigurationService](../MoneyManager/Data/Services/Configuration/ConfigurationService.cs), 12 primeiros acessos simultâneos produziram 9 configurações. Guardar a configuração com outro identificador também criou uma segunda cópia. Uma consulta seguida de inserção não garante unicidade.
+**Problema.** A interface e o [serviço de saldos](../MoneyManager/Data/Services/Balance/BalanceService.cs) impediam criar saldos em dias diferentes do mesmo mês. Consultar antes de inserir também permitia corridas entre pedidos. Na auditoria, 12 primeiros acessos ao [serviço de configuração](../MoneyManager/Data/Services/Configuration/ConfigurationService.cs) criaram 9 configurações.
 
-**Aceitação.** Identificar duplicados antes de criar índices. Definir como reconciliar os existentes sem apagar dados automaticamente. Garantir unicidade por utilizador e mês civil nos saldos e por utilizador na configuração. Repetir os dois ensaios com 12 pedidos e confirmar um registo por chave, incluindo meses adjacentes, mudança de ano, fusos diferentes e outro utilizador.
+**Implementado, em revisão.** A aplicação consulta o dia civil na base antes de inserir e preserva a data nas edições. Admite vários dias por mês. Os [índices únicos](DECISIONS.md) protegem as novas gravações concorrentes. Guardar a configuração com outro identificador é recusado.
+
+**Regressão local.** No MongoDB com dados sintéticos, 12 pedidos concorrentes para o mesmo dia produziram um saldo, 12 dias diferentes de março de 2031 produziram 12 saldos adicionais e 12 primeiros acessos devolveram a mesma configuração. Passaram horas diferentes, offsets +14 e −10, mudança de ano, segundo utilizador, datas antigas, recusa de alteração da data e demonstração. O programa temporário emitiu CS1701 na referência LINQ do driver.
+
+**Validação manual pendente.** Em dois separadores de teste, criar o mesmo dia e verificar o aviso no segundo. Criar outro dia do mesmo mês e confirmar ambas as datas após recarregar. Preparar dois saldos antigos no mesmo dia e duas configurações para a mesma conta. Confirmar os avisos e que a criação de uma folha não escolhe configurações ambíguas. Não foram consultados dados reais.
 
 #### 12. Impedir que gravações antigas substituam alterações recentes
 

@@ -1,6 +1,5 @@
 ﻿using MoneyManager.Data.Models.Configuration;
 using MoneyManager.Shared.UserAuthentication;
-using MoneyManager.Shared;
 using MongoDB.Driver;
 using IConfiguration = MoneyManager.Data.Interface.Configuration.IConfiguration;
 
@@ -18,50 +17,68 @@ namespace MoneyManager.Data.Services.Configuration
             _userAuthentication = userAuthentication;
         }
 
-        #region UpdateConfiguration(ConfigurationModel configuration)
-        public string UpdateConfiguration(ConfigurationModel configuration)
+        internal static Task CreateOwnerIndexAsync(IMongoCollection<ConfigurationModel> configurations, CancellationToken cancellationToken)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            configuration.UserId = userId;
-            if (_configurationsCollection.Find(a => a.UserId == userId
-                                         && a.Id == configuration.Id).Any())
-            {
-                _configurationsCollection.ReplaceOne(a => a.UserId == userId
-                                               && a.Id == configuration.Id, configuration);
-                return "Configuration updated sucessfully.";
-            }
-            else
-            {
-                _configurationsCollection.InsertOne(configuration);
-
-                return "Configuration created with success.";
-            }
+            var keys = Builders<ConfigurationModel>.IndexKeys.Ascending(c => c.UserId);
+            var options = new CreateIndexOptions { Name = "UniqueUser", Unique = true };
+            return configurations.Indexes.CreateOneAsync(new CreateIndexModel<ConfigurationModel>(keys, options),
+                cancellationToken: cancellationToken);
         }
-        #endregion
 
-        public async Task<ConfigurationModel?> FindConfigurationAsync(CancellationToken cancellationToken = default)
+        public async Task<bool> UpdateConfigurationAsync(ConfigurationModel configuration, CancellationToken cancellationToken = default)
         {
             var userId = await _userAuthentication.GetCurrentUserIdAsync();
-            return await _configurationsCollection.Find(c => c.UserId == userId).FirstOrDefaultAsync(cancellationToken);
+            var existing = await FindForOwnerAsync(userId, cancellationToken);
+            if (existing?.Id != configuration.Id) return false;
+
+            configuration.UserId = userId;
+            var result = await _configurationsCollection.ReplaceOneAsync(
+                c => c.UserId == userId && c.Id == configuration.Id, configuration, cancellationToken: cancellationToken);
+            return result.MatchedCount == 1;
         }
 
-        #region ConfigurationModel GetConfiguration()
-        public ConfigurationModel GetConfiguration()
+        private async Task<ConfigurationModel?> FindForOwnerAsync(string userId, CancellationToken cancellationToken)
         {
-            var userId = _userAuthentication.GetCurrentUserId();
-            var response = _configurationsCollection.Find(a => a.UserId == userId).FirstOrDefault();
-            if (response == null)
+            var matches = await _configurationsCollection.Find(c => c.UserId == userId)
+                .Limit(2).ToListAsync(cancellationToken);
+            if (matches.Count > 1) throw new ConfigurationConflictException();
+            return matches.SingleOrDefault();
+        }
+
+        public async Task<ConfigurationModel?> FindConfigurationAsync(CancellationToken cancellationToken = default) =>
+            await FindForOwnerAsync(await _userAuthentication.GetCurrentUserIdAsync(), cancellationToken);
+
+        public async Task<ConfigurationModel> GetConfigurationAsync(CancellationToken cancellationToken = default)
+        {
+            var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            var existing = await FindForOwnerAsync(userId, cancellationToken);
+            if (existing is not null) return existing;
+
+            try
             {
-                UpdateConfiguration(new());
-                response = _configurationsCollection.Find(a => a.UserId == userId).FirstOrDefault();
-                return response;
+                await CreateOwnerIndexAsync(_configurationsCollection, cancellationToken);
             }
-            else
+            catch (MongoCommandException ex) when (ex.Code == 11000)
             {
-                return response;
+                throw new ConfigurationConflictException();
+            }
+
+            var configuration = new ConfigurationModel { UserId = userId };
+            try
+            {
+                await _configurationsCollection.InsertOneAsync(configuration, cancellationToken: cancellationToken);
+                return configuration;
+            }
+            catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+            {
+                // A concurrent first visit may have inserted the configuration.
+                var winner = await FindForOwnerAsync(userId, cancellationToken);
+                if (winner is null) throw;
+                return winner;
             }
         }
-        #endregion
     }
+
+    public sealed class ConfigurationConflictException() : InvalidOperationException(
+        "Duplicate configurations require manual review. No configuration was selected.");
 }

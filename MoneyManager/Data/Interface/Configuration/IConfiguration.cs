@@ -4,8 +4,8 @@ namespace MoneyManager.Data.Interface.Configuration
 {
     public interface IConfiguration
     {
-        string UpdateConfiguration(ConfigurationModel configuration);
-        ConfigurationModel GetConfiguration();
+        Task<bool> UpdateConfigurationAsync(ConfigurationModel configuration, CancellationToken cancellationToken = default);
+        Task<ConfigurationModel> GetConfigurationAsync(CancellationToken cancellationToken = default);
         Task<ConfigurationModel?> FindConfigurationAsync(CancellationToken cancellationToken = default);
     }
 }

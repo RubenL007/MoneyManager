@@ -361,10 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-/MoneyManager/appsettings.json
-/MoneyManager/appsettings.Development.json
-/MoneyManager/appsettings.json
-/MoneyManager/appsettings.Development.json
 
 # Bootstrap CSS generated from NuGet during build
 /MoneyManager/wwwroot/css/vendor/bootstrap/
+/MoneyManager/appsettings.json
+/MoneyManager/appsettings.*.json

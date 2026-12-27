@@ -24,7 +24,7 @@ public sealed class DemoSession(
         : throw new InvalidOperationException("The data session has not been initialized.");
 
     private string DemoName => !string.IsNullOrWhiteSpace(DatabaseName)
-        ? DatabaseName + "_Demo"
+        ? settings.Value.DemoDatabaseName
         : throw new InvalidOperationException("A database name is required.");
 
     public async Task InitializeAsync()

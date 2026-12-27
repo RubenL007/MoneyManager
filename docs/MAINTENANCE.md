@@ -50,7 +50,7 @@ Para repetir os casos de calendário, usa uma subscrição fictícia de 2 € po
 
 ## Fase 2 — proposta para revisão
 
-Auditoria de `v2.0.0` (`dcc579d`). A ordem privilegia a prevenção de perda de dados, a privacidade e a exatidão dos registos. O ponto 9 aguarda revisão da implementação. Os restantes pontos estão pendentes. Os números indicam a ordem proposta de execução.
+Auditoria de `v2.0.0` (`dcc579d`). A ordem privilegia a prevenção de perda de dados, a privacidade e a exatidão dos registos. Os pontos 9 e 10 foram implementados após a auditoria. Os números indicam a ordem proposta de execução.
 
 ### Alcance e resultados
 
@@ -71,11 +71,13 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 #### 10. Rever configuração, segredos e identidade entre organizações
 
-**Código e histórico.** [Program.cs](../MoneyManager/Program.cs) volta a carregar os mesmos ficheiros e variáveis em dois blocos e exige `appsettings.json`. Os ficheiros de configuração local foram versionados no passado e já não estão na revisão atual. Isto não confirma exposição de credenciais. O [serviço de identidade](../MoneyManager/Shared/UserAuthentication/UserAuthenticationService.cs) usa `oid` ou `NameIdentifier` sem incluir o tenant na chave. A correspondência entre emissores, tenants e dados existentes está por verificar.
+**Implementado.** O [arranque](../MoneyManager/Program.cs) usa a [configuração predefinida](ARCHITECTURE.md), valida os campos essenciais e fecha a ligação Blazor quando a autenticação expira. Nos dois ficheiros de configuração revistos no histórico local, o campo de segredo continha texto de exemplo. Não foram identificadas credenciais MongoDB nesses ficheiros. Revogar e substituir qualquer credencial cuja exposição seja confirmada.
 
-**Aceitação.** Rever o histórico sem divulgar valores. Revogar e substituir credenciais cuja exposição seja confirmada. Centralizar a configuração e validar as opções obrigatórias no arranque sem imprimir segredos. Testar um clone limpo com configuração externa, opções em falta, sessão expirada e dois tenants de teste com o mesmo identificador local. Garantir isolamento ou recusar o tenant não autorizado. Antes de mudar chaves, seguir a [decisão de identidade](DECISIONS.md).
+**Verificado.** Numa cópia limpa sem JSON local, o arranque com variáveis de ambiente sintéticas funcionou. Retirar individualmente os quatro campos obrigatórios, usar HTTP na autoridade ou fornecer uma ligação ou nome de base inválidos impediu o arranque. Os marcadores fictícios dos valores inválidos não apareceram nos registos.
 
-### Prioridade alta — corrigir falhas reproduzidas
+**Identidade verificada localmente.** Com Microsoft.Identity.Web 4.19.0, uma autoridade específica de Entra External ID e metadados simulados, o validador aceitou o token do tenant esperado e rejeitou o de outro tenant com o mesmo identificador de utilizador. Rejeitou também um token expirado e outro destinado a outra aplicação. Mantém-se a [chave de proprietário](DECISIONS.md) sem migração ou validação redundante. Reavaliar antes de permitir vários tenants.
+
+**Limites.** O ensaio não contactou o Azure nem simulou a expiração de uma sessão Blazor já aberta. Em ambiente de teste, confirmar o emissor publicado e verificar que, após expirar a autenticação, o circuito fecha e o acesso exige autenticação válida.
 
 #### 11. Garantir um saldo mensal e uma configuração por utilizador
 

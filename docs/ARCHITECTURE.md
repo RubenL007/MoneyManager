@@ -17,7 +17,7 @@ dotnet restore MoneyManager.sln
 dotnet build MoneyManager.sln --no-restore
 ```
 
-Para executar localmente, confirma primeiro que [Program.cs](../MoneyManager/Program.cs) aponta para recursos de desenvolvimento. O arranque exige o ficheiro local `MoneyManager/appsettings.json`, ausente do Git na revisão analisada. Configura a secção `AzureAd` para autenticação e `MongoDB` para persistência. As variáveis de ambiente `MongoDB__ConnectionString` e `MongoDB__DatabaseName` permitem substituir a ligação e a base de dados. Mantém credenciais fora do repositório e usa dados fictícios nos testes.
+Para executar localmente, confirma primeiro que [Program.cs](../MoneyManager/Program.cs) aponta para recursos de desenvolvimento. O carregamento predefinido do ASP.NET Core aceita configuração externa sem `appsettings.json`. As variáveis de ambiente prevalecem sobre os ficheiros JSON. Define `AzureAd__Authority` (HTTPS), `AzureAd__ClientId` (GUID), `MongoDB__ConnectionString` e `MongoDB__DatabaseName` (com espaço para o sufixo `_Demo`). Conserva as opções adicionais exigidas pelo registo da aplicação, incluindo o caminho de retorno e credenciais quando aplicável. A validação local de formato não verifica as permissões nem a conectividade. Mantém credenciais fora do repositório e usa dados fictícios nos testes.
 
 ```powershell
 dotnet run --project MoneyManager/MoneyManager.csproj

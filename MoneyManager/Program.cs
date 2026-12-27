@@ -19,15 +19,19 @@ using IConfiguration = MoneyManager.Data.Interface.Configuration.IConfiguration;
 var builder = WebApplication.CreateBuilder(args);
 
 #region Connect Azure AD
-// Load configuration files and environment variables
-builder.Configuration.SetBasePath(Directory.GetCurrentDirectory())
-                     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-                     .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-                     .AddEnvironmentVariables(); //Overrides the variables automatically if they have standardize names
+// CreateBuilder loads configuration files and environment variables (standard names override JSON).
 
 // Add Authentication services using the "AzureAd" section
+var azureAd = builder.Configuration.GetSection("AzureAd");
+if (!Uri.TryCreate(azureAd["Authority"], UriKind.Absolute, out var authority)
+    || authority.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(authority.UserInfo)
+    || string.IsNullOrWhiteSpace(authority.Host))
+    throw new InvalidOperationException("Invalid or missing AzureAd:Authority.");
+if (!Guid.TryParse(azureAd["ClientId"], out var clientId) || clientId == Guid.Empty)
+    throw new InvalidOperationException("Invalid or missing AzureAd:ClientId.");
+
 builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
-                .AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"));
+                .AddMicrosoftIdentityWebApp(azureAd);
 
 builder.Services.AddControllersWithViews().AddMicrosoftIdentityUI();
 #endregion
@@ -59,12 +63,11 @@ builder.Services.AddRadzenComponents();
 
 #region Connect with DB
 // Load MongoDB settings from configuration
-builder.Configuration.SetBasePath(Directory.GetCurrentDirectory())
-                     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-                     .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-                     .AddEnvironmentVariables(); //Overrides the variables automatically if they have standardize names
-
-builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDB"));
+builder.Services.AddOptions<MongoDbSettings>()
+    .BindConfiguration("MongoDB")
+    .Validate(settings => settings.HasValidConnectionString(), "Invalid or missing MongoDB:ConnectionString.")
+    .Validate(settings => settings.HasValidDatabaseName(), "Invalid or missing MongoDB:DatabaseName.")
+    .ValidateOnStart();
 
 builder.Services.AddSingleton<IMongoClient>(sp =>
 {
@@ -95,7 +98,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapBlazorHub();
+app.MapBlazorHub(options => options.CloseOnAuthenticationExpiration = true);
 app.MapFallbackToPage("/_Host");
 
 app.Run();

@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Options;
-using MoneyManager.Data.Interface;
+﻿using MoneyManager.Data.Interface;
 using MoneyManager.Data.Models;
 using MoneyManager.Data.Models.Balance;
 using MoneyManager.Shared;
@@ -14,9 +13,8 @@ namespace MoneyManager.Data.Services
         private readonly IUserAuthentication _userAuthentication;
         private IAccount AccountService;
 
-        public BalanceService(IMongoClient mongoClient, IOptions<MongoDbSettings> settings, IUserAuthentication userAuthentication, IAccount accountService)
+        public BalanceService(IMongoDatabase database, IUserAuthentication userAuthentication, IAccount accountService)
         {
-            var database = mongoClient.GetDatabase(settings.Value.DatabaseName);
             _balancesCollection = database.GetCollection<BalanceModel>("Balances");
             _userAuthentication = userAuthentication;
             AccountService = accountService;

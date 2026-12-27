@@ -1,3 +1,14 @@
+@using MoneyManager.Shared.Demo
+@inject DemoSession Session
+@inject ILogger<App> Logger
+
+@if (!ready)
+{
+    <p role="status">@status</p>
+    return;
+}
+
+
 <CascadingAuthenticationState>
     <Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
@@ -12,3 +23,25 @@
     </NotFound>
     </Router>
 </CascadingAuthenticationState>
+
+@code {
+    private bool ready;
+    private string status = "Loading Money Manager...";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await Session.InitializeAsync();
+            ready = true;
+        }
+        catch (Exception ex) when (ex is JSException or System.Security.Cryptography.CryptographicException
+            or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException)
+        {
+            Logger.LogWarning("Session initialization failed ({ErrorType}).", ex.GetType().Name);
+            status = "Unable to open this session. Check browser storage and sign in again in a new tab.";
+        }
+        StateHasChanged();
+    }
+}

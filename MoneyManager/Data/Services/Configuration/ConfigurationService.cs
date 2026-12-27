@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Options;
-using MoneyManager.Data.Models.Configuration;
+﻿using MoneyManager.Data.Models.Configuration;
 using MoneyManager.Shared.UserAuthentication;
 using MoneyManager.Shared;
 using MongoDB.Driver;
@@ -12,9 +11,8 @@ namespace MoneyManager.Data.Services.Configuration
         private readonly IMongoCollection<ConfigurationModel> _configurationsCollection;
         private readonly IUserAuthentication _userAuthentication;
 
-        public ConfigurationService(IMongoClient mongoClient, IOptions<MongoDbSettings> settings, IUserAuthentication userAuthentication)
+        public ConfigurationService(IMongoDatabase database, IUserAuthentication userAuthentication)
         {
-            var database = mongoClient.GetDatabase(settings.Value.DatabaseName);
             _configurationsCollection = database.GetCollection<ConfigurationModel>("Configurations");
 
             _userAuthentication = userAuthentication;

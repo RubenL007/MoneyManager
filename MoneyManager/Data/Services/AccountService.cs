@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Options;
-using MoneyManager.Data.Interface;
+﻿using MoneyManager.Data.Interface;
 using MoneyManager.Data.Models;
 using MoneyManager.Shared;
 using MoneyManager.Shared.UserAuthentication;
@@ -12,9 +11,8 @@ namespace MoneyManager.Data.Services
         private readonly IMongoCollection<AccountModel> _accountsCollection;
         private readonly IUserAuthentication _userAuthentication;
 
-        public AccountService(IMongoClient mongoClient, IOptions<MongoDbSettings> settings, IUserAuthentication userAuthentication)
+        public AccountService(IMongoDatabase database, IUserAuthentication userAuthentication)
         {
-            var database = mongoClient.GetDatabase(settings.Value.DatabaseName);
             _accountsCollection = database.GetCollection<AccountModel>("Accounts");
 
             _userAuthentication = userAuthentication;

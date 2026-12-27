@@ -67,6 +67,12 @@ Na raiz, comparar `dotnet --list-sdks` com `dotnet --version`. Sem qualquer SDK 
 - Num ensaio isolado com o SDK real 11.0.101 e diretórios simulados para 10.0.100, 11.0.100, 11.0.200-preview.1, 11.1.100 e 12.0.100, a CLI selecionou 11.0.101.
 - Em cópia limpa da solução com este ficheiro, o restauro e as compilações Debug e Release passaram para `net10.0` na CLI e no MSBuild do Visual Studio. O Visual Studio também recompilou ambas as configurações sem erros nem avisos.
 
+## Demonstração isolada
+
+A [sessão](../MoneyManager/Shared/Demo/DemoSession.cs) escolhe a base antes de carregar as páginas. Os oito serviços partilham essa escolha até ao recarregamento. A demonstração usa a ligação existente e acrescenta `_Demo` ao nome da base. A conta MongoDB precisa de poder criar coleções e índices, ler, escrever e eliminar documentos nessa base. A primeira ativação confirmada cria a base se necessário. Uma falha nunca redireciona a criação de exemplos para a base pessoal.
+
+A aplicação guarda no armazenamento protegido do separador um identificador aleatório associado ao utilizador autenticado, apenas após inserir os exemplos. Repor cria uma sessão nova. Ao repor ou sair, a limpeza abrange apenas os exemplos da sessão anterior. Fechar o separador sem sair ou perder a ligação durante a limpeza pode deixar documentos na base de demonstração. Não existe expiração automática.
+
 ## Registo futuro
 
 Para decisões sobre datas, dinheiro, identidade ou arquitetura, indicar a decisão, motivo, consequências, compatibilidade e referência quando disponível.

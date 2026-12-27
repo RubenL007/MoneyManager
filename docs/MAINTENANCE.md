@@ -1,4 +1,4 @@
-# MoneyManager — folhas mensais e manutenção (d314bdb)
+# MoneyManager — folhas mensais e manutenção
 
 ## O que acontece ao criar uma folha
 
@@ -29,7 +29,7 @@ Para repetir os casos de calendário, usa uma subscrição fictícia de 2 € po
 | Folhas antigas | Usar documentos fictícios sem `Period` nem `Revision`. Repetir com uma folha e com duas do mesmo mês. | Bloquear outra criação. Permitir atualizar a folha isolada. Se houver duplicados antigos, preservar ambos e recusar a atualização até resolução. |
 | Interface em duas sessões (por validar) | Abrir a mesma folha em dois separadores, editar em ambos e gravar em sequência. | Mostrar o conflito no segundo separador, manter as edições visíveis e permitir copiar antes de recarregar. |
 
-## Prioridades de manutenção
+## Fase 1 — intervenções até à v2.0.0
 
 1. **Validar a migração para .NET 10 — concluído na revisão `ded068e`.**
    - **Compilação.** Com o SDK 11.0.101, o projeto compilou em Debug e Release em pastas temporárias, sem erros nem avisos.
@@ -47,6 +47,107 @@ Para repetir os casos de calendário, usa uma subscrição fictícia de 2 € po
    - **Regressão Excel.** Exportar duas vezes a mesma lista de contas fictícias sem sair da página. Reabrir ambos os livros e confirmar o cabeçalho na primeira linha e a primeira conta na segunda. O teste passou, tal como a [verificação dos montantes na folha mensal](DECISIONS.md). O separador genérico passou de `Weather Forecast` para `Money Manager`.
 7. **Modernização do Blazor Server — avaliação concluída.** Manter a arquitetura atual nesta fase. Consultar a [comparação e os critérios para um futuro protótipo](DECISIONS.md). Não foi realizada uma migração nem um protótipo.
 8. **Seleção do SDK — definida e validada.** O [global.json](../global.json) seleciona um SDK estável da série 11.0 para compilar a aplicação em `net10.0`. Consultar a [decisão e os cenários de validação](DECISIONS.md).
+
+## Fase 2 — proposta para revisão
+
+Auditoria de `v2.0.0` (`dcc579d`). A ordem privilegia a prevenção de perda de dados, a privacidade e a exatidão dos registos. O ponto 9 aguarda revisão da implementação. Os restantes pontos estão pendentes. Os números indicam a ordem proposta de execução.
+
+### Alcance e resultados
+
+- **Código revisto.** Solução, dependências, arranque, autenticação, oito serviços MongoDB, modelos, páginas Blazor, componentes, gráficos, exportação, recursos estáticos e documentação. Ver o [mapa do projeto](ARCHITECTURE.md).
+- **Ensaios locais.** Restauro e compilações Debug e Release do projeto sem erros nem avisos. A auditoria NuGet não assinalou vulnerabilidades diretas ou transitivas nas fontes consultadas. O programa temporário de verificação emitiu o aviso `CS1701` sobre a referência LINQ do driver. Não foi criado um projeto de testes.
+- **Regressões que passaram.** Identidades fictícias distintas, unicidade e conflitos nas folhas mensais, seis cenários de recorrência, Decimal128, reabertura de livros Excel, cancelamento de consulta e geração de HTML do gráfico circular. Estes testes não cobrem todos os casos abaixo.
+- **Limites.** Dados sintéticos em bases locais novas. Não se executou a limpeza da demonstração nem se acedeu a produção. Não se repetiram nesta auditoria os testes no navegador com contas reais. Não foram inspecionados os segredos, a configuração efetiva do Azure, os índices de produção ou os backups. Os resultados de concorrência podem variar entre execuções.
+
+### Prioridade crítica — evitar perda de dados e rever acessos
+
+#### 9. Isolar a demonstração — implementado, em revisão
+
+Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstração](../MoneyManager/Shared/Demo/DemoControls.razor) passou a pedir confirmação antes de criar os [exemplos](../MoneyManager/Shared/Demo/DemoData.cs) numa base separada. A limpeza de dados pessoais foi retirada desta página. Ver [decisão e permissões](DECISIONS.md).
+
+**Verificação local.** MongoDB local com dados sintéticos e navegador simulado. Passaram o cancelamento, a confirmação, a criação inicial, a recuperação da sessão, o isolamento entre utilizadores, a reposição, a saída e a indisponibilidade da base ao entrar e sair.
+
+**Regressão manual pendente.** Usar uma instância de teste com duas contas e sem a base de demonstração. Cancelar e verificar que a base continua ausente. Confirmar e procurar a faixa de demonstração, quatro folhas e três saldos. Alterar um exemplo, recarregar e verificar a persistência. Repor e sair, verificando os originais das duas contas e a independência da segunda sessão. Repetir a ativação sem permissões na base de demonstração e confirmar que surge um erro e que a base pessoal permanece intacta.
+
+#### 10. Rever configuração, segredos e identidade entre organizações
+
+**Código e histórico.** [Program.cs](../MoneyManager/Program.cs) volta a carregar os mesmos ficheiros e variáveis em dois blocos e exige `appsettings.json`. Os ficheiros de configuração local foram versionados no passado e já não estão na revisão atual. Isto não confirma exposição de credenciais. O [serviço de identidade](../MoneyManager/Shared/UserAuthentication/UserAuthenticationService.cs) usa `oid` ou `NameIdentifier` sem incluir o tenant na chave. A correspondência entre emissores, tenants e dados existentes está por verificar.
+
+**Aceitação.** Rever o histórico sem divulgar valores. Revogar e substituir credenciais cuja exposição seja confirmada. Centralizar a configuração e validar as opções obrigatórias no arranque sem imprimir segredos. Testar um clone limpo com configuração externa, opções em falta, sessão expirada e dois tenants de teste com o mesmo identificador local. Garantir isolamento ou recusar o tenant não autorizado. Antes de mudar chaves, seguir a [decisão de identidade](DECISIONS.md).
+
+### Prioridade alta — corrigir falhas reproduzidas
+
+#### 11. Garantir um saldo mensal e uma configuração por utilizador
+
+**Reproduzido.** Em [BalanceService](../MoneyManager/Data/Services/Balance/BalanceService.cs), 12 pedidos concorrentes com dias diferentes de março de 2031 produziram 4 saldos numa execução e 5 noutra. Em [ConfigurationService](../MoneyManager/Data/Services/Configuration/ConfigurationService.cs), 12 primeiros acessos simultâneos produziram 9 configurações. Guardar a configuração com outro identificador também criou uma segunda cópia. Uma consulta seguida de inserção não garante unicidade.
+
+**Aceitação.** Identificar duplicados antes de criar índices. Definir como reconciliar os existentes sem apagar dados automaticamente. Garantir unicidade por utilizador e mês civil nos saldos e por utilizador na configuração. Repetir os dois ensaios com 12 pedidos e confirmar um registo por chave, incluindo meses adjacentes, mudança de ano, fusos diferentes e outro utilizador.
+
+#### 12. Impedir que gravações antigas substituam alterações recentes
+
+**Reproduzido nos saldos.** Ler duas cópias do mesmo saldo, gravar 123 na primeira e 456 na segunda. Ficou 456 sem aviso. **Código.** Contas, categorias, vendedores, subscrições, investimentos e configuração também usam substituições sem controlo de versão. Várias páginas regravam listas inteiras. [ConfigurationView](../MoneyManager/Pages/Configuration/ConfigurationView.razor) grava configuração e subscrições em passos independentes.
+
+**Aceitação.** Gravar apenas os itens alterados. Validar proprietário e versão na operação de escrita e verificar o resultado. Repetir com duas sessões a editar o mesmo registo e registos diferentes. Recusar edições e eliminações desatualizadas, preservar as alterações locais e indicar quais as operações que falharam se uma gravação em lote ficar incompleta.
+
+#### 13. Validar dados antes da gravação e alinhar o calendário
+
+**Reproduzido nos serviços.** Foi possível atualizar uma conta para nome vazio, criar uma subscrição com intervalo zero e fim anterior ao início e guardar uma receita de maio numa folha de abril. [SubscriptionModel](../MoneyManager/Data/Models/Subscriptions/SubscriptionModel.cs) indicou como terminada uma subscrição com fim à meia-noite do próprio dia, embora a cobrança inclua esse dia.
+
+**Código.** Receitas e despesas novas usam a data atual mesmo em folhas de outros meses. [InputDateComponent](../MoneyManager/Shared/Components/InputDateComponent.razor) aplica limites apenas na inicialização e pode construir um dia inexistente ao preencher um valor por omissão.
+
+**Aceitação.** Validar no serviço e apresentar erros junto dos campos. Testar cada entrada inválida isoladamente na criação e edição. Rejeitar movimentos fora do mês, intervalos não positivos e datas invertidas. Testar fevereiro nos dias 29 a 31, mudança de mês e fim inclusivo. Acordar por operação quando admitir zero, negativos e comissões antes de impor limites financeiros.
+
+#### 14. Corrigir a exportação de listas e de folhas vazias
+
+**Reproduzido.** O [exportador genérico](../MoneyManager/Shared/Components/Buttons/AutoExportButton.razor) exclui identificadores no primeiro nível, mas um livro com duas receitas fictícias continha o identificador e o proprietário de uma receita. Na leitura do código, observou-se ainda que o contador de linhas avança durante a escrita das colunas do registo principal. Na [exportação mensal](../MoneyManager/Shared/Components/Buttons/ExportMonthsheetButton.razor), a lista vazia lançou `InvalidOperationException` ao calcular o nome do ficheiro.
+
+**Aceitação.** Definir colunas exportáveis em cada nível. Exportar zero, uma e duas folhas com várias categorias, receitas e despesas a partir da lista e do detalhe. Reabrir os livros, confirmar alinhamento, totais, datas e precisão, procurar os identificadores fictícios em todas as células e confirmar a sua ausência. Sem dados, desativar a ação ou devolver um livro vazio válido.
+
+#### 15. Tratar erros, registos inexistentes e informação nos logs
+
+**Reproduzido.** [InvestmentService](../MoneyManager/Data/Services/Investments/InvestmentService.cs) devolveu `null` para um identificador inexistente apesar do contrato não anulável. **Código.** O [detalhe](../MoneyManager/Pages/Investments/DetailView.razor) acede a `Investment.Name` sem verificar o resultado e inclui o nome no endereço. A configuração escreve a data de fim de cada subscrição na consola. Vários resultados de gravação são ignorados.
+
+**Aceitação.** Tratar ausências e conflitos explicitamente, evitar dados pessoais em URLs e logs, usar `ILogger` e prever recuperação no Blazor com `ErrorBoundary` para erros inesperados. Testar registo inexistente, de outro utilizador ou entretanto apagado, nomes com barras, MongoDB indisponível e falha ao exportar. Não revelar a existência de dados alheios nem indicar sucesso indevido.
+
+### Prioridade média — fiabilidade, desempenho e manutenção
+
+#### 16. Automatizar as verificações da solução
+
+**Repositório.** Não há fluxos de GitHub Actions versionados. Os ensaios desta auditoria foram temporários. O projeto não tem um projeto de testes por [decisão anterior](DECISIONS.md).
+
+**Aceitação.** Em cada alteração proposta, usar o [SDK definido](../global.json), restaurar, compilar Debug e Release com avisos tratados como erros e auditar dependências transitivas. Tornar repetíveis os ensaios dos pontos 11 a 15 com dados sintéticos e MongoDB isolado, sem segredos de produção. Verificar que uma falha impede a aprovação automática e que os logs não contêm dados privados.
+
+#### 17. Concluir o acesso assíncrono e propagar cancelamento
+
+**Código.** Nos oito serviços de dados há 27 métodos públicos síncronos e 11 assíncronos. O caminho síncrono de autenticação recusa um estado ainda pendente. As vistas Razor incluem 31 usos de `Task.CompletedTask`. O serviço de folhas aceita cancelamento, mas as páginas não o propagam.
+
+**Aceitação.** Converter por fluxo, desde o evento até ao driver. Começar por configuração, saldos e investimentos. Aguardar os callbacks e cancelar leituras obsoletas ao navegar. Simular latência, autenticação pendente, navegação rápida e duplo clique. Confirmar que não há bloqueios, respostas antigas a substituir dados recentes ou gravações repetidas.
+
+#### 18. Corrigir estados da interface, seleção e acessibilidade
+
+**Código.** [InputSelectComponent](../MoneyManager/Shared/Components/InputSelectComponent.razor) separa a seleção do evento de clique e não aguarda o callback. A [tabela dinâmica](../MoneyManager/Shared/Components/Table/AutoTableComponent.razor) usa células clicáveis e ainda apresenta texto de diagnóstico no ramo das listas. A vista de saldos não recalcula as séries por conta ao adicionar um saldo e só as limpa se ainda existirem saldos.
+
+**Aceitação.** Testar rato, teclado e ecrã estreito. Confirmar que mudar e limpar uma seleção atualiza o modelo uma vez. Dar nome acessível aos botões de ícone, associar rótulos aos campos e indicar carregamento, sucesso e erro. Confirmar eliminações persistentes e avisar antes de abandonar edições. Comparar gráfico e tabela após criar, editar e apagar o último saldo.
+
+#### 19. Medir consultas, índices e volume carregado
+
+**Código.** [MonthSheetService](../MoneyManager/Data/Services/MonthSheetService.cs) carrega documentos completos para a listagem e consulta as datas antigas ao criar. O índice parcial é assegurado por instância do serviço. Os saldos são ordenados em memória. Não há medições de desempenho em produção.
+
+**Aceitação.** Comparar tempo, documentos examinados e volume transferido com 12 e 120 meses fictícios por utilizador. Avaliar projeções, ordenação no servidor, paginação e índices através dos planos de execução. Só adotar alterações com benefício medido. Confirmar que gráficos e exportações continuam a incluir o período pretendido e que o filtro de proprietário se mantém.
+
+#### 20. Reduzir repetição nos serviços e nos componentes genéricos
+
+**Código.** Contas, categorias e vendedores repetem consultas de existência, substituições e mensagens. A tabela cria formulários por célula, usa reflexão e recria adaptadores. [PropertyWrapper](../MoneyManager/Shared/Components/Table/PropertyWrapper.cs) trata listas como `List<object>`, o que não é compatível com todas as listas tipadas.
+
+**Aceitação.** Depois das correções de concorrência e validação, extrair apenas comportamentos comuns já comprovados. Preservar os comentários explicativos e as regras de cada entidade. Medir a renderização antes e depois. Testar listas tipadas, seleção múltipla, enumerações opcionais, datas nulas, valores decimais e remoção de uma linha durante a edição.
+
+### Prioridade baixa — documentação
+
+#### 21. Alinhar o README, a página inicial e o guia de arranque
+
+**Documentação.** O [README](../README.md) e a [página inicial](../MoneyManager/Pages/Index.razor) apresentam como futuras várias funcionalidades já existentes. O [guia de arquitetura](ARCHITECTURE.md) conserva referências à revisão anterior à fase 1.
+
+**Aceitação.** Distinguir funcionalidades disponíveis, limitações e propostas. Documentar o SDK, o runtime, a configuração externa, o MongoDB local e as permissões de índices. Repetir o arranque a partir de uma cópia limpa com dados fictícios e verificar os links. Manter as decisões detalhadas em [DECISIONS.md](DECISIONS.md).
 
 ## Como manter este guia atualizado
 

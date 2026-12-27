@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
-@inject NavigationManager navigationManager
+@using MoneyManager.Shared.Demo
+@inject DemoSession Session
 
 <PageTitle>MoneyManager</PageTitle>
 
@@ -11,9 +12,10 @@
     <main>
         <div class="top-row px-4 auth">
             <div class="col justify-content-start">
-                <ButtonComponent DisplayName="Demo Mode"
-                                 Color=@ColorsEnum.warning
-                                 OnClick=@OpenDemoPage />
+                @if (!Session.IsActive)
+                {
+                    <DemoControls />
+                }
                 <a href="https://www.linkedin.com/in/ruben-lopes-dev/" target="_blank">LinkedIn</a>
                 <a href="https://github.com/RubenL007" target="_blank">GitHub</a>
                 <a href="https://codepen.io/Ruben-Lopes" target="_blank">CodePen</a>
@@ -23,6 +25,10 @@
             </div>
         </div>
 
+        @if (Session.IsActive)
+        {
+            <DemoControls />
+        }
         <article class="content px-4">
             @Body
         </article>
@@ -30,10 +36,3 @@
 </div>
 
 <RadzenComponents />
-
-@code {
-    private void OpenDemoPage()
-    {
-        navigationManager.NavigateTo("/Demo");
-    }
-}

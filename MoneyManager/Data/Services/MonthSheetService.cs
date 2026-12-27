@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Options;
-using MoneyManager.Data.Interface;
+﻿using MoneyManager.Data.Interface;
 using MoneyManager.Data.Interface.Subscriptions;
 using MoneyManager.Data.Models;
 using MoneyManager.Data.Models.Configuration;
@@ -19,9 +18,8 @@ namespace MoneyManager.Data.Services
         private readonly ISubscription _subscriptionService;
         private bool _indexReady;
 
-        public MonthSheetService(IMongoClient mongoClient, IOptions<MongoDbSettings> settings, IUserAuthentication userAuthentication, IConfiguration configurationService, ISubscription subscriptionService)
+        public MonthSheetService(IMongoDatabase database, IUserAuthentication userAuthentication, IConfiguration configurationService, ISubscription subscriptionService)
         {
-            var database = mongoClient.GetDatabase(settings.Value.DatabaseName);
             _monthsCollection = database.GetCollection<MonthSheetModel>("MonthsSheets");
             _userAuthentication = userAuthentication;
             _configurationService = configurationService;
@@ -32,6 +30,12 @@ namespace MoneyManager.Data.Services
         {
             if (_indexReady) return;
 
+            await CreatePeriodIndexAsync(_monthsCollection, cancellationToken);
+            _indexReady = true;
+        }
+
+        internal static async Task CreatePeriodIndexAsync(IMongoCollection<MonthSheetModel> months, CancellationToken cancellationToken)
+        {
             var keys = Builders<MonthSheetModel>.IndexKeys.Ascending(m => m.UserId).Ascending(m => m.Period);
             var options = new CreateIndexOptions<MonthSheetModel>
             {
@@ -39,9 +43,8 @@ namespace MoneyManager.Data.Services
                 Unique = true,
                 PartialFilterExpression = Builders<MonthSheetModel>.Filter.Exists(m => m.Period)
             };
-            await _monthsCollection.Indexes.CreateOneAsync(new CreateIndexModel<MonthSheetModel>(keys, options),
+            await months.Indexes.CreateOneAsync(new CreateIndexModel<MonthSheetModel>(keys, options),
                 cancellationToken: cancellationToken);
-            _indexReady = true;
         }
 
         private async Task<bool> HasLegacySheetAsync(string userId, MonthSheetModel sheet, CancellationToken cancellationToken)
@@ -118,7 +121,7 @@ namespace MoneyManager.Data.Services
             return result.DeletedCount == 1;
         }
 
-        private static void AddSubscriptionExpenses(MonthSheetModel sheet, IEnumerable<SubscriptionModel> subscriptions)
+        internal static void AddSubscriptionExpenses(MonthSheetModel sheet, IEnumerable<SubscriptionModel> subscriptions)
         {
             const string categoryName = "Subscriptions";
             var category = sheet.Categories.FirstOrDefault(c => c.Name == categoryName);

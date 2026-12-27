@@ -1,0 +1,65 @@
+@inject DemoSession Session
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject ILogger<DemoControls> Logger
+
+@if (Session.IsActive)
+{
+    <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center mb-0" role="status">
+        <strong>Demo mode</strong>
+        <span>Only sample data is shown. Changes are temporary.</span>
+        <button type="button" class="btn btn-outline-dark" disabled="@busy" @onclick="StartAsync">Reset examples</button>
+        <button type="button" class="btn btn-dark" disabled="@busy" @onclick="ExitAsync">Exit demo</button>
+    </div>
+}
+else
+{
+    <button type="button" class="btn btn-warning" disabled="@busy" @onclick="StartAsync">Demo Mode</button>
+}
+@if (busy)
+{
+    <span role="status">Switching workspace...</span>
+}
+@if (error is not null)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@code {
+    private bool busy;
+    private string? error;
+
+    private Task StartAsync() => SwitchAsync(false);
+    private Task ExitAsync() => SwitchAsync(true);
+
+    private async Task SwitchAsync(bool exit)
+    {
+        if (busy) return;
+        busy = true;
+        error = null;
+        try
+        {
+            var prompt = exit
+                ? "Exit demo mode and discard your changes to the examples?"
+                : Session.IsActive
+                    ? "Replace your current demo data with fresh examples?"
+                    : "Start demo mode in this tab? Sample data will be created in a separate database. Your personal data will stay unchanged. Save any pending edits first.";
+            if (!await JS.InvokeAsync<bool>("confirm", prompt)) return;
+
+            if (exit) await Session.ExitAsync();
+            else await Session.StartAsync();
+
+            Navigation.NavigateTo("/Monthsheets", forceLoad: true);
+        }
+        catch (Exception ex) when (ex is MongoDB.Driver.MongoException or TimeoutException
+            or JSException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            Logger.LogWarning("Demo switch failed ({ErrorType}).", ex.GetType().Name);
+            error = "Could not switch modes. Check browser storage and demo database permissions, then try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

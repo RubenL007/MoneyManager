@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Options;
-using MoneyManager.Data.Interface.Subscriptions;
+﻿using MoneyManager.Data.Interface.Subscriptions;
 using MoneyManager.Data.Models.Subscriptions;
 using MoneyManager.Shared;
 using MoneyManager.Shared.UserAuthentication;
@@ -12,9 +11,8 @@ namespace MoneyManager.Data.Services.Subscriptions
         private readonly IMongoCollection<SubscriptionModel> _subscriptionsCollection;
         private readonly IUserAuthentication _userAuthentication;
 
-        public SubscriptionService(IMongoClient mongoClient, IOptions<MongoDbSettings> settings, IUserAuthentication userAuthentication)
+        public SubscriptionService(IMongoDatabase database, IUserAuthentication userAuthentication)
         {
-            var database = mongoClient.GetDatabase(settings.Value.DatabaseName);
             _subscriptionsCollection = database.GetCollection<SubscriptionModel>("Subscriptions");
 
             _userAuthentication = userAuthentication;

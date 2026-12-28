@@ -22,10 +22,11 @@ namespace MoneyManager.Data.Services.Investments
         public string CreateInvestment(InvestmentModel investment)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Name(investment.Name) is { } error) return error;
 
             var investmentObj = _investmentsCollection.Find(a => a.UserId == userId
                                                               && a.Id == investment.Id).FirstOrDefault();
-            if (investmentObj == null && !string.IsNullOrWhiteSpace(investment.Name))
+            if (investmentObj == null)
             {
                 investment.UserId = userId;
                 _investmentsCollection.InsertOne(investment);
@@ -42,6 +43,7 @@ namespace MoneyManager.Data.Services.Investments
         public string UpdateInvestment(InvestmentModel investment)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Name(investment.Name) is { } error) return error;
 
             if (_investmentsCollection.Find(a => a.UserId == userId
                                               && a.Id == investment.Id).Any())

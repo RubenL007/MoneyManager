@@ -20,6 +20,10 @@
             <div class="row d-flex align-items-center">
                 <div class="col-2">
                     <InputText @bind-Value=@NewInvestment.Name />
+                    @if (showNameError && EntryValidation.Name(NewInvestment.Name) is { } error)
+                    {
+                        <small class="text-danger" role="alert">@error</small>
+                    }
                 </div>
                 <div class="col">
                     <ButtonComponent OnClick=@(x => CreateInvestment())
@@ -32,6 +36,7 @@
 
 @code {
     #region Properties
+    private bool showNameError;
     InvestmentModel NewInvestment = new();
     List<InvestmentModel> Investments = new();
     #endregion
@@ -56,7 +61,8 @@
     #region Task CreateInvestment()
     private async Task CreateInvestment()
     {
-        if (!string.IsNullOrWhiteSpace(NewInvestment.Name))
+        showNameError = EntryValidation.Name(NewInvestment.Name) is not null;
+        if (!showNameError)
         {
             investmentService.CreateInvestment(NewInvestment);
             NewInvestment = new();

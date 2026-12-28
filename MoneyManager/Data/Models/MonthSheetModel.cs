@@ -20,6 +20,18 @@ namespace MoneyManager.Data.Models
         [BsonElement]
         internal long? Revision { get; set; }
 
+        internal DateTimeOffset DefaultMovementDate(DateTimeOffset today) =>
+            new(Date.Year, Date.Month, Math.Min(today.Day, DateTime.DaysInMonth(Date.Year, Date.Month)),
+                0, 0, 0, Date.Offset);
+
+        internal string? DateError(DateTimeOffset date) =>
+            date != default && date.Year == Date.Year && date.Month == Date.Month
+                ? null : "Choose a date in the sheet's month.";
+
+        internal bool HasInvalidDates() => Date == default
+            || Earnings.Any(e => DateError(e.Date) is not null)
+            || Categories.Any(c => c.Expenses.Any(e => DateError(e.BuyDate) is not null));
+
         internal MonthSheetModel NextRevision(string userId)
         {
             var copy = (MonthSheetModel)MemberwiseClone();

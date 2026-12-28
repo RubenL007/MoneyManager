@@ -11,8 +11,8 @@
        value="@BindConverter.FormatValue(CurrentValueAsString)"
        @onchange=@OnInputChanged
        disabled=@(ViewMode == ViewModeEnum.Edit ? false : true)
-       min="@MinimumDate"
-       max="@MaximumDate" />
+       min="@EffectiveMinimum"
+       max="@EffectiveMaximum" />
 @code {
     #region Parameters
     [Parameter]
@@ -37,38 +37,11 @@
     public string MaximumDate { get; set; } = string.Empty;
     #endregion
 
-    #region void OnInitialized()
-    protected override void OnInitialized()
-    {
-        LimitDates();
-        base.OnInitialized();
-    }
-    #endregion
+    private string EffectiveMinimum => LimitToThisDateMonth is { } month
+        ? FormattableString.Invariant($"{month:yyyy-MM}-01") : MinimumDate;
 
-    #region LimitDates()
-    private void LimitDates()
-    {
-        if (LimitToThisDateMonth != null)
-        {
-            string yearLimit = LimitToThisDateMonth.Value.ToString("yyyy");
-            string monthLimit = LimitToThisDateMonth.Value.ToString("MM");
-            string lastDayOfTheMonth = System.DateTime.DaysInMonth(Int16.Parse(yearLimit), Int16.Parse(monthLimit)).ToString();
-
-            MinimumDate = $"{yearLimit}-{monthLimit}-01";
-            MaximumDate = $"{yearLimit}-{monthLimit}-{lastDayOfTheMonth}";
-
-            if (Value == null || Value.Equals(default(TItem)))
-            {
-                // handle nullable and non-nullable generically
-                var today = new DateTimeOffset(LimitToThisDateMonth.Value.Year, LimitToThisDateMonth.Value.Month, DateTimeOffset.Now.Day, DateTimeOffset.Now.Hour, DateTimeOffset.Now.Minute, DateTimeOffset.Now.Second, DateTimeOffset.Now.Offset);
-                if (typeof(TItem) == typeof(DateTimeOffset))
-                    Value = (TItem)(object)today;
-                else if (typeof(TItem) == typeof(DateTimeOffset?))
-                    Value = (TItem)(object)(DateTimeOffset?)today;
-            }
-        }
-    }
-    #endregion
+    private string EffectiveMaximum => LimitToThisDateMonth is { } month
+        ? FormattableString.Invariant($"{month:yyyy-MM}-{DateTime.DaysInMonth(month.Year, month.Month):00}") : MaximumDate;
 
     #region Task OnInputChanged(ChangeEventArgs e)
     private async Task OnInputChanged(ChangeEventArgs e)
@@ -78,6 +51,7 @@
         if (string.IsNullOrWhiteSpace(newValue))
         {
 
+            // handle nullable and non-nullable generically
             if (typeof(TItem) == typeof(DateTimeOffset?))
             {
                 Value = (TItem)(object?)null!;

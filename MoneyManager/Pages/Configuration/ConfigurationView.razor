@@ -57,6 +57,7 @@
 
 <AutoTableComponent DataSource=@Subscriptions.OrderBy(s => s.IsTerminated == true).ThenBy(s => s.Value).ToList()
                     TItem=@SubscriptionModel
+                    FieldError=@EntryValidation.Subscription
                     DateInputFormat="d"
                     IsEditableTable=@(ViewMode == ViewModeEnum.Edit)
                     AddNewMethod=@(() => Subscriptions.Add(new()))
@@ -179,6 +180,8 @@
     #region Task UpdateAllAsync()
     public async Task UpdateAllAsync()
     {
+        if (Subscriptions.Any(item => EntryValidation.Subscription(item) is not null && originalSubscriptions.HasChanges(item))) return;
+
         try
         {
             if (originalConfiguration.HasChanges(Configuration))

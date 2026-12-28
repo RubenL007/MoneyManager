@@ -22,10 +22,11 @@ namespace MoneyManager.Data.Services
         public string CreateSeller(SellerModel seller)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Name(seller.Name) is { } error) return error;
 
             var sellerObj = _sellersCollection.Find(s => s.UserId == userId
                                                     && s.Id == seller.Id).FirstOrDefault();
-            if (sellerObj == null && !string.IsNullOrWhiteSpace(seller.Name))
+            if (sellerObj == null)
             {
                 seller.UserId = userId;
                 _sellersCollection.InsertOne(seller);
@@ -42,6 +43,7 @@ namespace MoneyManager.Data.Services
         public string UpdateSeller(SellerModel seller)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Name(seller.Name) is { } error) return error;
 
             if (_sellersCollection.Find(s => s.UserId == userId
                                         && s.Id == seller.Id).Any())

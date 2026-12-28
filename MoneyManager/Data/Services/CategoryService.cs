@@ -22,10 +22,11 @@ namespace MoneyManager.Data.Services
         public string CreateCategory(CategoryModel category)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Name(category.Name) is { } error) return error;
 
             var categoryObj = _categoriesCollection.Find(c => c.UserId == userId
                                                          && c.Id == category.Id).FirstOrDefault();
-            if (categoryObj == null && !string.IsNullOrWhiteSpace(category.Name))
+            if (categoryObj == null)
             {
                 category.UserId = userId;
                 _categoriesCollection.InsertOne(category);
@@ -42,6 +43,7 @@ namespace MoneyManager.Data.Services
         public string UpdateCategory(CategoryModel category)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Name(category.Name) is { } error) return error;
 
             if (_categoriesCollection.Find(c => c.UserId == userId 
                                            && c.Id == category.Id).Any())

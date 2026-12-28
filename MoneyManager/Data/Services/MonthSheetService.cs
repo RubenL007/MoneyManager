@@ -60,6 +60,7 @@ namespace MoneyManager.Data.Services
         public async Task<bool> CreateMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default)
         {
             var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            if (sheet.HasInvalidDates()) return false;
             if (await HasLegacySheetAsync(userId, sheet, cancellationToken)) return false;
             await EnsurePeriodIndexAsync(cancellationToken);
 
@@ -70,6 +71,7 @@ namespace MoneyManager.Data.Services
             sheet.EstimatedEarned = configuration.DefaultEstimatedEarned;
             sheet.EstimatedSpent = configuration.DefaultEstimatedSpent;
             AddSubscriptionExpenses(sheet, await _subscriptionService.SearchSubscriptionsAsync(cancellationToken));
+            if (sheet.HasInvalidDates()) return false;
 
             try
             {
@@ -85,6 +87,7 @@ namespace MoneyManager.Data.Services
         public async Task<bool> UpdateMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default)
         {
             var userId = await _userAuthentication.GetCurrentUserIdAsync();
+            if (sheet.HasInvalidDates()) return false;
             await EnsurePeriodIndexAsync(cancellationToken);
             if (sheet.Revision is null && await HasLegacySheetAsync(userId, sheet, cancellationToken)) return false;
 

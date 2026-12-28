@@ -16,6 +16,7 @@
 
 <AutoTableComponent DataSource=@Sellers
                     TItem=SellerModel
+                    FieldError="@((item, field) => field == nameof(SellerModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
                     DeleteRowMethod=@(row => DeleteSeller(row))>
@@ -24,6 +25,10 @@
             <div class="row d-flex align-items-center">
                 <div class="col-2">
                     <InputText @bind-Value=@Seller.Name />
+                    @if (showNameError && EntryValidation.Name(Seller.Name) is { } error)
+                    {
+                        <small class="text-danger" role="alert">@error</small>
+                    }
                 </div>
                 <div class="col">
                     <ButtonComponent OnClick=@(x=> CreateSeller())
@@ -36,6 +41,7 @@
 
 @code {
     #region Properties
+    private bool showNameError;
     SellerModel Seller = new();
     List<SellerModel> Sellers = new();
     private readonly EditSnapshot<SellerModel> originals = new(item => item.Id);
@@ -63,7 +69,8 @@
     #region Task CreateSeller()
     private async Task CreateSeller()
     {
-        if (!string.IsNullOrWhiteSpace(Seller.Name))
+        showNameError = EntryValidation.Name(Seller.Name) is not null;
+        if (!showNameError)
         {
             sellerService.CreateSeller(Seller);
             Seller = new();
@@ -76,6 +83,7 @@
     #region Task UpdateSellers()
     private async Task UpdateSellers()
     {
+        if (Sellers.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var seller in Sellers.Where(originals.HasChanges))
         {
             sellerService.UpdateSeller(seller);

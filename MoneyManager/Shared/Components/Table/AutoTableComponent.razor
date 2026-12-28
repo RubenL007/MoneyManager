@@ -146,6 +146,10 @@
                                         @ShowValue(item, property)
                                     }
                                 </EditForm>
+                                @if (FieldError?.Invoke(item, property.Name) is { } error)
+                                {
+                                    <small class="text-danger" role="alert">@error</small>
+                                }
                             </td>
                         }
                         else
@@ -223,6 +227,8 @@
     /// </summary>
     [Parameter]
     public List<TItem> DataSource { get; set; } = new();
+
+    [Parameter] public Func<TItem, string, string?>? FieldError { get; set; }
 
     /// <summary>
     /// Data used to fill in the exisitng selects on the table with the options from the DB.

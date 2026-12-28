@@ -16,6 +16,7 @@
 
 <AutoTableComponent DataSource=@Categories
                     TItem=CategoryModel
+                    FieldError="@((item, field) => field == nameof(CategoryModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
                     DeleteRowMethod=@(row => DeleteCategory(row))
@@ -28,6 +29,10 @@
             <div class="row d-flex align-items-center">
                 <div class="col-2">
                     <InputText @bind-Value=@Category.Name />
+                    @if (showNameError && EntryValidation.Name(Category.Name) is { } error)
+                    {
+                        <small class="text-danger" role="alert">@error</small>
+                    }
                 </div>
                 <div class="col">
                     <ButtonComponent OnClick=@(x=> AddNewCategory())
@@ -40,6 +45,7 @@
 
 @code {
     #region Properties
+    private bool showNameError;
     CategoryModel Category = new();
     List<CategoryModel> Categories = new();
     private readonly EditSnapshot<CategoryModel> originals = new(item => item.Id);
@@ -67,7 +73,8 @@
     #region Task AddNewCategory()
     private async Task AddNewCategory()
     {
-        if (!string.IsNullOrWhiteSpace(Category.Name))
+        showNameError = EntryValidation.Name(Category.Name) is not null;
+        if (!showNameError)
         {
             categoryService.CreateCategory(Category);
             Category = new();
@@ -80,6 +87,7 @@
     #region Task UpdateCategories()
     private async Task UpdateCategories()
     {
+        if (Categories.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var category in Categories.Where(originals.HasChanges))
         {
             categoryService.UpdateCategory(category);

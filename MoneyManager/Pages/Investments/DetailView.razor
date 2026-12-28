@@ -26,6 +26,10 @@
                     <InputTextComponent @bind-Value=@Investment.Name 
                                         DisplayName="Investment Name"
                                         ViewMode=@ViewMode />
+                    @if (EntryValidation.Name(Investment.Name) is { } error)
+                    {
+                        <small class="text-danger" role="alert">@error</small>
+                    }
                 </div>
             </div>
         }
@@ -155,6 +159,7 @@
     #region Task UpdateInvestment()
     private async Task UpdateInvestment()
     {
+        if (EntryValidation.Name(Investment.Name) is not null) return;
         if (original.HasChanges(Investment))
             investmentService.UpdateInvestment(Investment);
         await GetDataAsync(Investment.Id);

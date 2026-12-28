@@ -22,10 +22,11 @@ namespace MoneyManager.Data.Services.Subscriptions
         public string CreateSubscription(SubscriptionModel subscription)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Subscription(subscription) is { } error) return error;
 
             var subscriptionObj = _subscriptionsCollection.Find(a => a.UserId == userId
                                                                   && a.Id == subscription.Id).FirstOrDefault();
-            if (subscriptionObj == null && !string.IsNullOrWhiteSpace(subscription.Name))
+            if (subscriptionObj == null)
             {
                 subscription.UserId = userId;
                 _subscriptionsCollection.InsertOne(subscription);
@@ -42,6 +43,7 @@ namespace MoneyManager.Data.Services.Subscriptions
         public string UpdateSubscription(SubscriptionModel subscription)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Subscription(subscription) is { } error) return error;
 
             if (_subscriptionsCollection.Find(a => a.UserId == userId
                                                && a.Id == subscription.Id).Any())

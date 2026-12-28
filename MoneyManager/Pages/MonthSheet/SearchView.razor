@@ -34,7 +34,7 @@
                 <div class="col">
                     <ButtonComponent OnClick="@(() => AddNewMonthSheetAsync(new() { Date = NewMonthSheetDate }))"
                                      ButtonType=@ButtonTypeEnum.Add
-                                     ViewMode=@(busy || MonthSheets.Any(x=>x.Date.Date.Month == NewMonthSheetDate.Month && x.Date.Date.Year == NewMonthSheetDate.Year) ? ViewModeEnum.View : ViewModeEnum.Edit) />
+                                     ViewMode=@(busy || NewMonthSheetDate == default || MonthSheets.Any(x=>x.Date.Date.Month == NewMonthSheetDate.Month && x.Date.Date.Year == NewMonthSheetDate.Year) ? ViewModeEnum.View : ViewModeEnum.Edit) />
                 </div>
             </div>
         </EditForm>
@@ -82,7 +82,7 @@
     }
 
     private Task AddNewMonthSheetAsync(MonthSheetModel sheet) =>
-        ChangeAsync(() => monthSheetService.CreateMonthSheetAsync(sheet), "A sheet already exists for this month.");
+        ChangeAsync(() => monthSheetService.CreateMonthSheetAsync(sheet), "Check for an existing sheet or movement dates outside this month.");
 
     private Task DeleteMonthSheet(MonthSheetModel sheet) =>
         ChangeAsync(() => monthSheetService.DeleteMonthSheetAsync(sheet), "The sheet was changed or deleted. Check the refreshed list.");

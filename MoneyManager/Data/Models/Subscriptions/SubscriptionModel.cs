@@ -26,7 +26,7 @@ namespace MoneyManager.Data.Models.Subscriptions
 
         public bool IsTerminated
         {
-            get => EndDate != null && EndDate.Value < DateTime.Now;
+            get => EndDate is { } end && end.Date < DateTime.Today;
             set
             {
                 if (value)

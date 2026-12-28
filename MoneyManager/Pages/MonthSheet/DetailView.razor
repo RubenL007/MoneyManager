@@ -82,9 +82,10 @@
             <HeaderComponent Title="Earnings" />
             <AutoTableComponent DataSource=@MonthSheet.Earnings
                                 TItem=EarningModel
+                                FieldError="@((item, field) => field == nameof(EarningModel.Date) ? MonthSheet.DateError(item.Date) : null)"
                                 ViewMode=@ViewMode
                                 DeleteRowMethod=@(earning => MonthSheet.Earnings.Remove(earning))
-                                AddNewMethod=@(x=> MonthSheet.Earnings.Add(new()))
+                                AddNewMethod=@(x=> MonthSheet.Earnings.Add(new() { Date = MonthSheet.DefaultMovementDate(DateTimeOffset.Now) }))
                                 IsEditableTable=true
                                 LimitDateInputsToThisDate=@MonthSheet.Date.Date
                                 OnValueChange=@(x=> StateHasChanged())
@@ -149,6 +150,7 @@
                          TitleFontSize="fs-4" />
         <AutoTableComponent DataSource=@cat.Expenses
                             TItem=ExpenseModel
+                            FieldError="@((item, field) => field == nameof(ExpenseModel.BuyDate) ? MonthSheet.DateError(item.BuyDate) : null)"
                             ViewMode=@ViewMode
                             DeleteRowMethod=@(expense => cat.Expenses.Remove(expense))
                             AddNewMethod=@(x => AddNewExpense(cat))
@@ -248,6 +250,12 @@ else
     private async Task SaveChangesAsync(bool delete)
     {
         if (busy) return;
+        if (!delete && MonthSheet.HasInvalidDates())
+        {
+            message = "Check the dates of earnings and expenses before saving.";
+            return;
+        }
+        message = null;
         if (!delete && !original.HasChanges(MonthSheet))
         {
             ViewMode = ViewModeEnum.View;
@@ -284,7 +292,7 @@ else
     #region AddNewExpense()
     public void AddNewExpense(CategoryModel cat)
     {
-        cat.Expenses.Add(new());
+        cat.Expenses.Add(new() { BuyDate = MonthSheet.DefaultMovementDate(DateTimeOffset.Now) });
         StateHasChanged();
     }
     #endregion

@@ -22,10 +22,11 @@ namespace MoneyManager.Data.Services
         public string CreateAccount(AccountModel account)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Name(account.Name) is { } error) return error;
 
             var accountObj = _accountsCollection.Find(a => a.UserId == userId
                                                       && a.Id == account.Id).FirstOrDefault();
-            if (accountObj == null && !string.IsNullOrWhiteSpace(account.Name))
+            if (accountObj == null)
             {
                 account.UserId = userId;
                 _accountsCollection.InsertOne(account);
@@ -42,6 +43,7 @@ namespace MoneyManager.Data.Services
         public string UpdateAccount(AccountModel account)
         {
             var userId = _userAuthentication.GetCurrentUserId();
+            if (EntryValidation.Name(account.Name) is { } error) return error;
 
             if (_accountsCollection.Find(a => a.UserId == userId
                                          && a.Id == account.Id).Any())

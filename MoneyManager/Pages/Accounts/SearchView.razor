@@ -16,6 +16,7 @@
 
 <AutoTableComponent DataSource=@Accounts
                     TItem=AccountModel
+                    FieldError="@((item, field) => field == nameof(AccountModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
                     DeleteRowMethod=@(row => DeleteAccount(row)) 
@@ -27,6 +28,10 @@
             <div class="row d-flex align-items-center">
                 <div class="col-2">
                     <InputText @bind-Value=@Account.Name />
+                    @if (showNameError && EntryValidation.Name(Account.Name) is { } error)
+                    {
+                        <small class="text-danger" role="alert">@error</small>
+                    }
                 </div>
                 <div class="col">
                     <ButtonComponent OnClick=@(x=> CreateAccount())
@@ -39,6 +44,7 @@
 
 @code {
     #region Properties
+    private bool showNameError;
     AccountModel Account = new();
     List<AccountModel> Accounts = new();
     private readonly EditSnapshot<AccountModel> originals = new(item => item.Id);
@@ -66,7 +72,8 @@
     #region Task CreateAccount()
     private async Task CreateAccount()
     {
-        if (!string.IsNullOrWhiteSpace(Account.Name))
+        showNameError = EntryValidation.Name(Account.Name) is not null;
+        if (!showNameError)
         {
             accountService.CreateAccount(Account);
             Account = new();
@@ -79,6 +86,7 @@
     #region Task UpdateAccounts()
     private async Task UpdateAccounts()
     {
+        if (Accounts.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var account in Accounts.Where(originals.HasChanges))
         {
             accountService.UpdateAccount(account);

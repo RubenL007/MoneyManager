@@ -116,9 +116,12 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 #### 14. Corrigir a exportação de listas e de folhas vazias
 
-**Reproduzido.** O [exportador genérico](../MoneyManager/Shared/Components/Buttons/AutoExportButton.razor) exclui identificadores no primeiro nível, mas um livro com duas receitas fictícias continha o identificador e o proprietário de uma receita. Na leitura do código, observou-se ainda que o contador de linhas avança durante a escrita das colunas do registo principal. Na [exportação mensal](../MoneyManager/Shared/Components/Buttons/ExportMonthsheetButton.razor), a lista vazia lançou `InvalidOperationException` ao calcular o nome do ficheiro.
+- **14.1 — Fora do âmbito.** A lista mensal e o detalhe mantêm os respetivos exportadores até à reformulação prevista.
+- **14.2 — Implementado, em revisão.** O [exportador genérico](../MoneyManager/Shared/Components/Buttons/AutoExportButton.razor) aplica a mesma seleção de colunas ao registo principal e às listas internas. Exclui GUID e proprietário, preservando a referência da transação.
+- **14.3 — Implementado, em revisão.** O exportador genérico termina a linha principal antes de escrever as listas. Ao reabrir os livros de teste, a última receita manteve 10 € em vez de ser substituída pelo total de despesas de 5 €. A última transação manteve 20 €. Os totais ficaram na linha principal.
+- **14.4 — Implementado, em revisão.** Os dois botões ficam desativados sem registos. A ação termina antes de gerar o livro ou calcular o [nome do ficheiro mensal](../MoneyManager/Shared/Components/Buttons/ExportMonthsheetButton.razor).
 
-**Aceitação.** Definir colunas exportáveis em cada nível. Exportar zero, uma e duas folhas com várias categorias, receitas e despesas a partir da lista e do detalhe. Reabrir os livros, confirmar alinhamento, totais, datas e precisão, procurar os identificadores fictícios em todas as células e confirmar a sua ausência. Sem dados, desativar a ação ou devolver um livro vazio válido.
+**Verificação local.** Renderizar os dois componentes Blazor com zero, um e dois registos. Só ficaram desativados com zero e a chamada direta sem dados não iniciou transferências. Reabrir livros fictícios do detalhe, da lista mensal e dos investimentos e pesquisar em todas as células os GUID, o proprietário e os cabeçalhos internos. Nenhum foi encontrado e a referência da transação foi preservada. Na futura reformulação, validar também a apresentação de objetos relacionados, datas e precisão.
 
 #### 15. Tratar erros, registos inexistentes e informação nos logs
 

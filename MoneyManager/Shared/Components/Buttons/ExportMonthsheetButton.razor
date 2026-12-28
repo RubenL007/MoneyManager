@@ -8,6 +8,7 @@
 
 <ButtonComponent OnClick=@GenerateDocumentAsync
                  ButtonType=@ButtonTypeEnum.Export
+                 ViewMode=@(Data.Count == 0 ? ViewModeEnum.View : ViewModeEnum.Edit)
                  DisplayName="Export To Excel"/>
 
 @code {
@@ -24,6 +25,8 @@
     #region Task GenerateDocumentAsync()
     public async Task GenerateDocumentAsync()
     {
+        if (Data.Count == 0) return;
+
         var XLSStream = FillingDocument(Data);
         await js.InvokeVoidAsync("BlazorDownloadFile", FileName, XLSStream);
     }

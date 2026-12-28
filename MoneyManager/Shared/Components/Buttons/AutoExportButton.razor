@@ -7,6 +7,7 @@
 @typeparam TItem
 
 <ButtonComponent ButtonType=@ButtonTypeEnum.Export
+                 ViewMode=@(Data.Count == 0 ? ViewModeEnum.View : ViewModeEnum.Edit)
                  OnClick=@(() => GenerateDocumentAsync(js, "export.xlsx"))
                  Tooltip=@Tooltip/>
 
@@ -19,14 +20,18 @@
 
     #region Properties
     //Prevents the Guid field and the UserId of being rendered on the Data Table
-    private static readonly List<PropertyInfo> Properties = typeof(TItem).GetProperties()
-        .Where(p => p.PropertyType != typeof(Guid) && p.Name != nameof(Tenantable.UserId))
+    private static readonly List<PropertyInfo> Properties = ExportableProperties(typeof(TItem));
+
+    private static List<PropertyInfo> ExportableProperties(Type type) => type.GetProperties()
+        .Where(p => p.PropertyType != typeof(Guid) && p.PropertyType != typeof(Guid?) && p.Name != nameof(Tenantable.UserId))
         .ToList();
     #endregion
 
     #region Task GenerateDocumentAsync(IJSRuntime js, string filename)
     public async Task GenerateDocumentAsync(IJSRuntime js, string filename)
     {
+        if (Data.Count == 0) return;
+
         var XLSStream = FillingDocument(Data, "Money Manager");
         await js.InvokeVoidAsync("BlazorDownloadFile", filename, XLSStream);
     }
@@ -82,7 +87,11 @@
                 for (int propertyCount = 0; propertyCount < Properties.Count; propertyCount++)
                 {
                     ws.Cell(row, 1 + propertyCount).Value = ShowValue(data[itemCount], Properties[propertyCount]);
-                    ExportList(data[itemCount], Properties[propertyCount], ws, ref row);
+                }
+
+                foreach (var property in Properties)
+                {
+                    ExportList(data[itemCount], property, ws, ref row);
                 }
                 row++;
             }
@@ -120,8 +129,8 @@
 
             #region sub header cells
             row++;
-            var innerListProperties = elementType!.GetProperties(); // get PropertyInfo for element type
-            for (int i = 0; i < innerListProperties.Length; i++)
+            var innerListProperties = ExportableProperties(elementType!); // get PropertyInfo for element type
+            for (int i = 0; i < innerListProperties.Count; i++)
             {
                 ws.Cell(row, colOffset + i)
                   .SetValue(GetFieldName(innerListProperties[i]))
@@ -134,11 +143,10 @@
             foreach (var item in enumerable)
             {
                 row++;
-                var subProps = item.GetType().GetProperties();
                 //for each property of the item, prints
-                for (int i = 0; i < subProps.Length; i++)
+                for (int i = 0; i < innerListProperties.Count; i++)
                 {
-                    var val = subProps[i].GetValue(item);
+                    var val = innerListProperties[i].GetValue(item);
                     ws.Cell(row, colOffset + i).Value = val?.ToString() ?? string.Empty;
                 }
 

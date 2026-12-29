@@ -83,6 +83,12 @@ Se houver configurações duplicadas, o MongoDB recusa a criação do índice e 
 
 Antes da instalação, verificar numa cópia autorizada os grupos com mais de um saldo por proprietário e dia civil ou mais de uma configuração por proprietário. Perante duplicados, preservar uma cópia, comparar contas, valores, estimativas e categorias com o titular e obter autorização para consolidar os dados. Confirmar novamente as contagens e os valores depois da reconciliação. A aplicação não escolhe uma configuração arbitrária nem elimina duplicados automaticamente.
 
+## Respostas dos serviços de dados
+
+Os oito serviços usam [ResponseData](../MoneyManager/Shared/ResponseData.cs) para devolver mensagens sem depender da interface. A variante genérica inclui Data. Success depende apenas de Errors estar vazia. Warnings e InformationMessages são opcionais. A [apresentação](../MoneyManager/Shared/NotificationExtensions.cs) mostra apenas as mensagens recebidas.
+
+Uma pesquisa sem resultados devolve uma lista vazia. FindConfigurationAsync permite ausência de configuração. Uma consulta obrigatória sem registo acessível devolve um erro. A [execução comum](../MoneyManager/Data/Services/ServiceOperation.cs) traduz falhas previstas em mensagens seguras. Cancelamentos e exceções inesperadas propagam-se. O botão Try Again destina-se a falhas inesperadas na página.
+
 ## Registo futuro
 
 Para decisões sobre datas, dinheiro, identidade ou arquitetura, indicar a decisão, motivo, consequências, compatibilidade e referência quando disponível.

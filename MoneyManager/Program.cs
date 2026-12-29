@@ -60,6 +60,7 @@ builder.Services.AddScoped<IMongoDatabase>(sp => sp.GetRequiredService<DemoSessi
 
 builder.Services.AddScoped<TooltipService>();
 builder.Services.AddRadzenComponents();
+builder.Services.AddScoped<ServiceOperation>();
 
 #region Connect with DB
 // Load MongoDB settings from configuration

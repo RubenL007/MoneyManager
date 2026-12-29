@@ -1,14 +1,15 @@
 ﻿using MoneyManager.Data.Models.Subscriptions;
+using MoneyManager.Shared;
 
 namespace MoneyManager.Data.Interface.Subscriptions
 {
     public interface ISubscription
     {
-        string CreateSubscription(SubscriptionModel Subscription);
-        string UpdateSubscription(SubscriptionModel Subscription);
-        SubscriptionModel GetSubscription(Guid id);
-        Task<List<SubscriptionModel>> SearchSubscriptionsAsync(CancellationToken cancellationToken = default);
-        string DeleteSubscription(Guid id);
+        ResponseData CreateSubscription(SubscriptionModel Subscription);
+        ResponseData UpdateSubscription(SubscriptionModel Subscription);
+        ResponseData<SubscriptionModel> GetSubscription(Guid id);
+        Task<ResponseData<List<SubscriptionModel>>> SearchSubscriptionsAsync(CancellationToken cancellationToken = default);
+        ResponseData DeleteSubscription(Guid id);
 
     }
 }

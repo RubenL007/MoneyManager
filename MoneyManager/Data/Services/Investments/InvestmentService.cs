@@ -9,93 +9,75 @@ namespace MoneyManager.Data.Services.Investments
     public class InvestmentService : IInvestment
     {
         private readonly IMongoCollection<InvestmentModel> _investmentsCollection;
+        private readonly ServiceOperation _operations;
         private readonly IUserAuthentication _userAuthentication;
 
-        public InvestmentService(IMongoDatabase database, IUserAuthentication userAuthentication)
+        public InvestmentService(IMongoDatabase database, ServiceOperation operations, IUserAuthentication userAuthentication)
         {
             _investmentsCollection = database.GetCollection<InvestmentModel>("Investments");
 
+            _operations = operations;
             _userAuthentication = userAuthentication;
         }
 
         #region CreateInvestment(InvestmentModel investment)
-        public string CreateInvestment(InvestmentModel investment)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-            if (EntryValidation.Name(investment.Name) is { } error) return error;
-
-            var investmentObj = _investmentsCollection.Find(a => a.UserId == userId
-                                                              && a.Id == investment.Id).FirstOrDefault();
-            if (investmentObj == null)
+        public ResponseData CreateInvestment(InvestmentModel investment) =>
+            _operations.Run<ResponseData>(() =>
             {
+                var userId = _userAuthentication.GetCurrentUserId();
+                if (EntryValidation.Name(investment.Name) is { } error) return ResponseData.Failure(error);
+
                 investment.UserId = userId;
                 _investmentsCollection.InsertOne(investment);
-                return "Investment saved sucessfully.";
-            }
-            else
-            {
-                return "An error has ocurred.";
-            }
-        }
+                return new ResponseData();
+            });
         #endregion
 
         #region UpdateInvestment(InvestmentModel investment)
-        public string UpdateInvestment(InvestmentModel investment)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-            if (EntryValidation.Name(investment.Name) is { } error) return error;
+        public ResponseData UpdateInvestment(InvestmentModel investment) =>
+            _operations.Run<ResponseData>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
+                if (EntryValidation.Name(investment.Name) is { } error) return ResponseData.Failure(error);
 
-            if (_investmentsCollection.Find(a => a.UserId == userId
-                                              && a.Id == investment.Id).Any())
-            {
                 investment.UserId = userId;
-                _investmentsCollection.ReplaceOne(a => a.UserId == userId
-                                                    && a.Id == investment.Id, investment);
-                return "Investment updated sucessfully.";
-            }
-            else
-            {
-                return "The investment could not be found.";
-            }
-        }
+                var result = _investmentsCollection.ReplaceOne(
+                    item => item.UserId == userId && item.Id == investment.Id, investment);
+                return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Investment not found.");
+            });
         #endregion
 
-        #region InvestmentModel GetInvestment(Guid id)
-        public InvestmentModel GetInvestment(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
+        #region InvestmentModel? GetInvestment(Guid id)
+        public ResponseData<InvestmentModel> GetInvestment(Guid id) =>
+            _operations.Run<ResponseData<InvestmentModel>>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
 
-            return _investmentsCollection.Find(a => a.UserId == userId
-                                                 && a.Id == id).FirstOrDefault();
-        }
+                var item = _investmentsCollection.Find(a => a.UserId == userId
+                                                     && a.Id == id).FirstOrDefault();
+                return ResponseData<InvestmentModel>.Required(item, "Investment not found.");
+            });
         #endregion
 
         #region List<InvestmentModel> SearchInvestments()
-        public List<InvestmentModel> SearchInvestments()
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
+        public ResponseData<List<InvestmentModel>> SearchInvestments() =>
+            _operations.Run<ResponseData<List<InvestmentModel>>>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
 
-            return _investmentsCollection.Find(a => a.UserId == userId).ToList();
-        }
+                var data = _investmentsCollection.Find(a => a.UserId == userId).ToList();
+                return new ResponseData<List<InvestmentModel>> { Data = data };
+            });
         #endregion
 
         #region DeleteInvestment(Guid id)
-        public string DeleteInvestment(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            if (_investmentsCollection.Find(a => a.UserId == userId
-                                              && a.Id == id).Any())
+        public ResponseData DeleteInvestment(Guid id) =>
+            _operations.Run<ResponseData>(() =>
             {
-                _investmentsCollection.DeleteOne(a => a.UserId == userId
-                                                   && a.Id == id);
-                return "Deleted with success.";
-            }
-            else
-            {
-                return "The Investment could not be found.";
-            }
-        }
+                var userId = _userAuthentication.GetCurrentUserId();
+                var result = _investmentsCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Investment not found.");
+            });
         #endregion
     }
 }

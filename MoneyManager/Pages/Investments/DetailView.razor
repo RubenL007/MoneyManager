@@ -1,4 +1,4 @@
-﻿@page "/Investments/{InvestmentName}/{InvestmentId:guid}"
+﻿@page "/Investments/{InvestmentId:guid}"
 
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Interface.Investments
@@ -6,9 +6,17 @@
 @using MoneyManager.Data.Models.Investment
 @using MoneyManager.Data.Models.Investments
 
+@inject Radzen.NotificationService Notifications
 @inject IInvestment investmentService
 @inject IAccount accountService
 @inject NavigationManager navigationManager
+
+@if (Investment is null)
+{
+    <p role="alert">@loadError</p>
+    <a href="/Investments">Back to investments</a>
+    return;
+}
 
 <DefaultHeaderComponent Title="@Investment.Name"
                         ViewMode=@ViewMode
@@ -118,60 +126,56 @@
 
 @code {
     #region Parameters
-    [Parameter] public string? InvestmentName { get; set; }
     [Parameter] public Guid InvestmentId { get; set; }
     #endregion
 
     #region Properties
-    public InvestmentModel Investment = null!;
+    private string? loadError;
+    public InvestmentModel? Investment;
     private readonly EditSnapshot<InvestmentModel> original = new(item => item.Id);
     public List<AccountModel> Accounts = new();
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
-    #region GetUri(string investmentName, Guid investmentId)
-    public static string GetUri(string investmentName, Guid investmentId)
-    {
-        return $"/Investments/{investmentName}/{investmentId}";
-    }
-    #endregion
+    public static string GetUri(Guid investmentId) => $"/Investments/{investmentId}";
 
-    #region Task OnInitializedAsync()
-    protected override async Task OnInitializedAsync()
-    {
-        await GetDataAsync(InvestmentId);
-        await base.OnInitializedAsync();
-    }
-    #endregion
+    protected override Task OnParametersSetAsync() =>
+        Investment?.Id == InvestmentId ? Task.CompletedTask : GetDataAsync(InvestmentId);
 
     #region Investment
-    #region Task GetDataAsync()
     private async Task GetDataAsync(Guid investmentId)
     {
-        Investment = investmentService.GetInvestment(investmentId);
+        ViewMode = ViewModeEnum.View;
+        if (!Notifications.TryRead(investmentService.GetInvestment(investmentId), out var investment, out loadError))
+        {
+            Investment = null;
+            return;
+        }
+        Investment = investment;
         original.Capture(Investment);
-        Accounts = await accountService.SearchAccountsAsync();
-        StateHasChanged();
-        await Task.CompletedTask;
+        if (!Notifications.TryRead(await accountService.SearchAccountsAsync(), out var accounts, out loadError))
+        {
+            Investment = null;
+            return;
+        }
+        Accounts = accounts;
     }
-    #endregion
 
     #region Task UpdateInvestment()
     private async Task UpdateInvestment()
     {
-        if (EntryValidation.Name(Investment.Name) is not null) return;
-        if (original.HasChanges(Investment))
-            investmentService.UpdateInvestment(Investment);
+        if (Investment is null || EntryValidation.Name(Investment.Name) is not null) return;
+        if (original.HasChanges(Investment) &&
+            !Notifications.ShowResponse(investmentService.UpdateInvestment(Investment))) return;
         await GetDataAsync(Investment.Id);
-        ViewMode = ViewModeEnum.View;
-        await Task.CompletedTask;
     }
     #endregion
 
     #region Task DeleteInvestment(InvestmentModel investment)
     private async Task DeleteInvestment()
     {
-        investmentService.DeleteInvestment(Investment.Id);
+        if (Investment is null) return;
+        if (!Notifications.ShowResponse(investmentService.DeleteInvestment(Investment.Id))) return;
         navigationManager.NavigateTo("/Investments");
         await Task.CompletedTask;
     }

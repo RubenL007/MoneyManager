@@ -9,90 +9,72 @@ namespace MoneyManager.Data.Services
     public class SellerService : ISeller
     {
         private readonly IMongoCollection<SellerModel> _sellersCollection;
+        private readonly ServiceOperation _operations;
         private readonly IUserAuthentication _userAuthentication;
 
-        public SellerService(IMongoDatabase database, IUserAuthentication userAuthentication)
+        public SellerService(IMongoDatabase database, ServiceOperation operations, IUserAuthentication userAuthentication)
         {
             _sellersCollection = database.GetCollection<SellerModel>("Sellers");
 
+            _operations = operations;
             _userAuthentication = userAuthentication;
         }
 
         #region CreateSeller(SellerModel seller)
-        public string CreateSeller(SellerModel seller)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-            if (EntryValidation.Name(seller.Name) is { } error) return error;
-
-            var sellerObj = _sellersCollection.Find(s => s.UserId == userId
-                                                    && s.Id == seller.Id).FirstOrDefault();
-            if (sellerObj == null)
+        public ResponseData CreateSeller(SellerModel seller) =>
+            _operations.Run<ResponseData>(() =>
             {
+                var userId = _userAuthentication.GetCurrentUserId();
+                if (EntryValidation.Name(seller.Name) is { } error) return ResponseData.Failure(error);
+
                 seller.UserId = userId;
                 _sellersCollection.InsertOne(seller);
-                return "Seller saved sucessfully.";
-            }
-            else
-            {
-                return "An error has ocurred.";
-            }
-        }
+                return new ResponseData();
+            });
         #endregion
 
         #region UpdateSeller(SellerModel seller)
-        public string UpdateSeller(SellerModel seller)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-            if (EntryValidation.Name(seller.Name) is { } error) return error;
+        public ResponseData UpdateSeller(SellerModel seller) =>
+            _operations.Run<ResponseData>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
+                if (EntryValidation.Name(seller.Name) is { } error) return ResponseData.Failure(error);
 
-            if (_sellersCollection.Find(s => s.UserId == userId
-                                        && s.Id == seller.Id).Any())
-            {
                 seller.UserId = userId;
-                _sellersCollection.ReplaceOne(s => s.UserId == userId
-                                              && s.Id == seller.Id, seller);
-                return "Seller updated sucessfully.";
-            }
-            else
-            {
-                return "The seller could not be found.";
-            }
-        }
+                var result = _sellersCollection.ReplaceOne(
+                    item => item.UserId == userId && item.Id == seller.Id, seller);
+                return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Seller not found.");
+            });
         #endregion
 
         #region SellerModel GetSeller(Guid id)
-        public SellerModel GetSeller(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
+        public ResponseData<SellerModel> GetSeller(Guid id) =>
+            _operations.Run<ResponseData<SellerModel>>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
 
-            return _sellersCollection.Find(s => s.UserId == userId
-                                           && s.Id == id).FirstOrDefault();
-        }
+                var item = _sellersCollection.Find(s => s.UserId == userId
+                                               && s.Id == id).FirstOrDefault();
+                return ResponseData<SellerModel>.Required(item, "Seller not found.");
+            });
         #endregion
 
-        public async Task<List<SellerModel>> SearchSellersAsync(CancellationToken cancellationToken = default)
-        {
-            var userId = await _userAuthentication.GetCurrentUserIdAsync();
-            return await _sellersCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
-        }
+        public Task<ResponseData<List<SellerModel>>> SearchSellersAsync(CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<List<SellerModel>>>(async () =>
+            {
+                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var data = await _sellersCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
+                return new ResponseData<List<SellerModel>> { Data = data };
+            });
 
         #region DeleteSeller(Guid id)
-        public string DeleteSeller(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            if (_sellersCollection.Find(s => s.UserId == userId
-                                        && s.Id == id).Any())
+        public ResponseData DeleteSeller(Guid id) =>
+            _operations.Run<ResponseData>(() =>
             {
-                _sellersCollection.DeleteOne(s => s.UserId == userId
-                                             && s.Id == id);
-                return "Deleted with success.";
-            }
-            else
-            {
-                return "The seller could not be found.";
-            }
-        } 
+                var userId = _userAuthentication.GetCurrentUserId();
+                var result = _sellersCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Seller not found.");
+            });
         #endregion
     }
 }

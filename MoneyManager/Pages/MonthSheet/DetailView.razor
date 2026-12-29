@@ -3,6 +3,7 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inject Radzen.NotificationService Notifications
 @inject IMonthSheet monthSheetService
 @inject ICategory categoryService
 @inject ISeller sellerService
@@ -217,18 +218,15 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var sheet = await monthSheetService.GetMonthSheetAsync(MonthSheetId);
-        if (sheet is null)
-        {
-            message = "Month sheet not found.";
-            return;
-        }
-
-        MonthSheet = sheet;
-        original.Capture(sheet);
-        Categories = await categoryService.SearchCategoriesAsync();
-        Sellers = await sellerService.SearchSellersAsync();
-        Accounts = await accountService.SearchAccountsAsync();
+        if (!Notifications.TryRead(await monthSheetService.GetMonthSheetAsync(MonthSheetId), out var monthSheet, out message)) return;
+        MonthSheet = monthSheet;
+        if (!Notifications.TryRead(await categoryService.SearchCategoriesAsync(), out var categories, out message)) return;
+        Categories = categories;
+        if (!Notifications.TryRead(await sellerService.SearchSellersAsync(), out var sellers, out message)) return;
+        Sellers = sellers;
+        if (!Notifications.TryRead(await accountService.SearchAccountsAsync(), out var accounts, out message)) return;
+        Accounts = accounts;
+        original.Capture(MonthSheet);
         await FillDonutChartData();
         loaded = true;
     }
@@ -264,14 +262,10 @@ else
         busy = true;
         try
         {
-            var success = delete
+            var response = delete
                 ? await monthSheetService.DeleteMonthSheetAsync(MonthSheet)
                 : await monthSheetService.UpdateMonthSheetAsync(MonthSheet);
-            if (!success)
-            {
-                message = "This sheet changed or was deleted. Your changes were not saved. Copy your edits before reloading.";
-                return;
-            }
+            if (!Notifications.ShowResponse(response)) return;
 
             if (delete)
             {

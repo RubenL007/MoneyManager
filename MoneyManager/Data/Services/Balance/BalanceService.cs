@@ -2,18 +2,21 @@
 using MoneyManager.Data.Models.Balance;
 using MoneyManager.Shared.UserAuthentication;
 using MongoDB.Driver;
+using MoneyManager.Shared;
 
 namespace MoneyManager.Data.Services
 {
     public class BalanceService : IBalance
     {
         private readonly IMongoCollection<BalanceModel> _balancesCollection;
+        private readonly ServiceOperation _operations;
         private readonly IUserAuthentication _userAuthentication;
         private IAccount AccountService;
 
-        public BalanceService(IMongoDatabase database, IUserAuthentication userAuthentication, IAccount accountService)
+        public BalanceService(IMongoDatabase database, ServiceOperation operations, IUserAuthentication userAuthentication, IAccount accountService)
         {
             _balancesCollection = database.GetCollection<BalanceModel>("Balances");
+            _operations = operations;
             _userAuthentication = userAuthentication;
             AccountService = accountService;
         }
@@ -31,83 +34,83 @@ namespace MoneyManager.Data.Services
                 cancellationToken: cancellationToken);
         }
 
-        public async Task<bool> CreateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default)
-        {
-            var userId = await _userAuthentication.GetCurrentUserIdAsync();
-            balance.Date = BalanceModel.NormalizeDate(balance.Date);
-            // DateTimeOffset stores local ticks in the document or in the first item of a legacy array.
-            var start = balance.Date.Ticks;
-            var end = start + TimeSpan.TicksPerDay;
-            var filter = Builders<BalanceModel>.Filter;
-            FilterDefinition<BalanceModel> OnDay(string field) => filter.Gte(field, start) & filter.Lt(field, end);
-            var sameDay = OnDay("Date.Ticks") | OnDay("Date.0");
-            if (await _balancesCollection.Find(filter.Eq(b => b.UserId, userId) & sameDay).AnyAsync(cancellationToken))
-                return false;
-
-            await CreateDateIndexAsync(_balancesCollection, cancellationToken);
-            balance.Accounts = await AccountService.SearchAccountsAsync(cancellationToken);
-            balance.UserId = userId;
-            try
+        public Task<ResponseData> CreateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                await _balancesCollection.InsertOneAsync(balance, cancellationToken: cancellationToken);
-                return true;
-            }
-            catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
-            {
-                return false;
-            }
-        }
+                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                balance.Date = BalanceModel.NormalizeDate(balance.Date);
+                // DateTimeOffset stores local ticks in the document or in the first item of a legacy array.
+                var start = balance.Date.Ticks;
+                var end = start + TimeSpan.TicksPerDay;
+                var filter = Builders<BalanceModel>.Filter;
+                FilterDefinition<BalanceModel> OnDay(string field) => filter.Gte(field, start) & filter.Lt(field, end);
+                var sameDay = OnDay("Date.Ticks") | OnDay("Date.0");
+                if (await _balancesCollection.Find(filter.Eq(b => b.UserId, userId) & sameDay).AnyAsync(cancellationToken))
+                    return ResponseData.Failure("A balance already exists for this day.");
 
-        public async Task<bool> UpdateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default)
-        {
-            var userId = await _userAuthentication.GetCurrentUserIdAsync();
-            var filter = Builders<BalanceModel>.Filter;
-            var legacyDate = filter.Eq("Date.0", balance.Date.Ticks)
-                & filter.Eq("Date.1", (int)balance.Date.Offset.TotalMinutes);
-            var result = await _balancesCollection.UpdateOneAsync(
-                filter.Eq(b => b.UserId, userId) & filter.Eq(b => b.Id, balance.Id)
-                & (filter.Eq(b => b.Date, balance.Date) | legacyDate),
-                Builders<BalanceModel>.Update.Set(b => b.Accounts, balance.Accounts),
-                cancellationToken: cancellationToken);
-            return result.MatchedCount == 1;
-        }
+                await CreateDateIndexAsync(_balancesCollection, cancellationToken);
+                var accounts = await AccountService.SearchAccountsAsync(cancellationToken);
+                if (!accounts.Success) return accounts;
+                if (accounts.Data is null) return ResponseData.Failure("Could not load accounts.");
+                balance.Accounts = accounts.Data;
+                balance.UserId = userId;
+                try
+                {
+                    await _balancesCollection.InsertOneAsync(balance, cancellationToken: cancellationToken);
+                    return new ResponseData();
+                }
+                catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+                {
+                    return ResponseData.Failure("A balance already exists for this day.");
+                }
+            });
+
+        public Task<ResponseData> UpdateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
+            {
+                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var filter = Builders<BalanceModel>.Filter;
+                var legacyDate = filter.Eq("Date.0", balance.Date.Ticks)
+                    & filter.Eq("Date.1", (int)balance.Date.Offset.TotalMinutes);
+                var result = await _balancesCollection.UpdateOneAsync(
+                    filter.Eq(b => b.UserId, userId) & filter.Eq(b => b.Id, balance.Id)
+                    & (filter.Eq(b => b.Date, balance.Date) | legacyDate),
+                    Builders<BalanceModel>.Update.Set(b => b.Accounts, balance.Accounts),
+                    cancellationToken: cancellationToken);
+                return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Balance not found.");
+            });
 
         #region BalanceModel GetBalance(Guid id)
-        public BalanceModel GetBalance(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
+        public ResponseData<BalanceModel> GetBalance(Guid id) =>
+            _operations.Run<ResponseData<BalanceModel>>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
 
-            return _balancesCollection.Find(a => a.UserId == userId
-                                              && a.Id == id).FirstOrDefault();
-        }
+                var item = _balancesCollection.Find(a => a.UserId == userId
+                                                  && a.Id == id).FirstOrDefault();
+                return ResponseData<BalanceModel>.Required(item, "Balance not found.");
+            });
         #endregion
 
         #region List<BalanceModel> SearchBalances()
-        public List<BalanceModel> SearchBalances()
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
+        public ResponseData<List<BalanceModel>> SearchBalances() =>
+            _operations.Run<ResponseData<List<BalanceModel>>>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
 
-            return _balancesCollection.Find(a => a.UserId == userId).ToList().OrderByDescending(b => b.Date.Date).ToList();
-        }
+                var data = _balancesCollection.Find(a => a.UserId == userId).ToList().OrderByDescending(b => b.Date.Date).ToList();
+                return new ResponseData<List<BalanceModel>> { Data = data };
+            });
         #endregion
 
         #region DeleteBalance(Guid id)
-        public string DeleteBalance(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            if (_balancesCollection.Find(a => a.UserId == userId 
-                                           && a.Id == id).Any())
+        public ResponseData DeleteBalance(Guid id) =>
+            _operations.Run<ResponseData>(() =>
             {
-                _balancesCollection.DeleteOne(a => a.UserId == userId 
-                                                && a.Id == id);
-                return "Deleted with success.";
-            }
-            else
-            {
-                return "The balance could not be found.";
-            }
-        } 
+                var userId = _userAuthentication.GetCurrentUserId();
+                var result = _balancesCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Balance not found.");
+            });
         #endregion
     }
 }

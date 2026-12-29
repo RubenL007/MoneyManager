@@ -1,0 +1,37 @@
+@namespace MoneyManager.Shared.Components
+@inherits ErrorBoundaryBase
+@inject NavigationManager Navigation
+@inject Radzen.NotificationService Notifications
+@inject ILogger<PageErrorBoundary> Logger
+
+@if (CurrentException is null)
+{
+    @ChildContent
+}
+else
+{
+    <div class="text-center py-4">
+        <p role="alert">This page could not be displayed.</p>
+        <ButtonComponent DisplayName="Try Again" OnClick="@Recover" />
+    </div>
+}
+
+@code {
+    private string? failedUri;
+
+    protected override Task OnErrorAsync(Exception exception)
+    {
+        failedUri = Navigation.Uri;
+        Logger.LogError("Page failed ({ErrorType}).", exception.GetType().Name);
+        Notifications.Notify(Radzen.NotificationSeverity.Error, "Unexpected error",
+            "Try loading the page again.", 5000);
+        return Task.CompletedTask;
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Retry only on navigation or explicit user action, never on a routine re-render.
+        if (CurrentException is not null && Navigation.Uri != failedUri)
+            Recover();
+    }
+}

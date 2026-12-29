@@ -2,8 +2,15 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inject Radzen.NotificationService Notifications
 @inject IAccount accountService
 @inject NavigationManager navigationManager
+
+@if (loadError is not null)
+{
+    <p role="alert">@loadError</p>
+    return;
+}
 
 <DefaultHeaderComponent Title="Accounts"
                         ViewMode=@ViewMode
@@ -43,6 +50,8 @@
 </AutoTableComponent>
 
 @code {
+    private string? loadError;
+
     #region Properties
     private bool showNameError;
     AccountModel Account = new();
@@ -62,7 +71,8 @@
     #region Task SearchAccounts()
     private async Task SearchAccounts()
     {
-        Accounts = await accountService.SearchAccountsAsync();
+        if (!Notifications.TryRead(await accountService.SearchAccountsAsync(), out var accounts, out loadError)) return;
+        Accounts = accounts;
         originals.Reset(Accounts);
         StateHasChanged();
         await Task.CompletedTask;
@@ -75,7 +85,7 @@
         showNameError = EntryValidation.Name(Account.Name) is not null;
         if (!showNameError)
         {
-            accountService.CreateAccount(Account);
+            if (!Notifications.ShowResponse(accountService.CreateAccount(Account))) return;
             Account = new();
             await SearchAccounts();
         }
@@ -89,7 +99,8 @@
         if (Accounts.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var account in Accounts.Where(originals.HasChanges))
         {
-            accountService.UpdateAccount(account);
+            if (!Notifications.ShowResponse(accountService.UpdateAccount(account))) return;
+            originals.Capture(account);
         }
         await SearchAccounts();
         ViewMode = ViewModeEnum.View;
@@ -100,7 +111,7 @@
     #region Task DeleteAccount(AccountModel account)
     private async Task DeleteAccount(AccountModel account)
     {
-        accountService.DeleteAccount(account.Id);
+        if (!Notifications.ShowResponse(accountService.DeleteAccount(account.Id))) return;
         await SearchAccounts();
         await Task.CompletedTask;
     }

@@ -3,8 +3,15 @@
 @using MoneyManager.Data.Interface.Investments
 @using MoneyManager.Data.Models.Investments 
 
+@inject Radzen.NotificationService Notifications
 @inject IInvestment investmentService
 @inject NavigationManager navigationManager
+
+@if (loadError is not null)
+{
+    <p role="alert">@loadError</p>
+    return;
+}
 
 <DefaultHeaderComponent Title="Investments">
     <ExtraRightContent>
@@ -35,6 +42,8 @@
 </AutoTableComponent>
 
 @code {
+    private string? loadError;
+
     #region Properties
     private bool showNameError;
     InvestmentModel NewInvestment = new();
@@ -52,7 +61,8 @@
     #region Task SearchInvestments()
     private async Task SearchInvestments()
     {
-        Investments = investmentService.SearchInvestments();
+        if (!Notifications.TryRead(investmentService.SearchInvestments(), out var investments, out loadError)) return;
+        Investments = investments;
         StateHasChanged();
         await Task.CompletedTask;
     }
@@ -64,7 +74,7 @@
         showNameError = EntryValidation.Name(NewInvestment.Name) is not null;
         if (!showNameError)
         {
-            investmentService.CreateInvestment(NewInvestment);
+            if (!Notifications.ShowResponse(investmentService.CreateInvestment(NewInvestment))) return;
             NewInvestment = new();
             await SearchInvestments();
         }
@@ -75,7 +85,7 @@
     #region OpenDetail(InvestmentModel investment)
     private void OpenDetail(InvestmentModel investment)
     {
-        navigationManager.NavigateTo(DetailView.GetUri(investment.Name, investment.Id));
+        navigationManager.NavigateTo(DetailView.GetUri(investment.Id));
     }
     #endregion
 }

@@ -9,90 +9,72 @@ namespace MoneyManager.Data.Services
     public class AccountService : IAccount
     {
         private readonly IMongoCollection<AccountModel> _accountsCollection;
+        private readonly ServiceOperation _operations;
         private readonly IUserAuthentication _userAuthentication;
 
-        public AccountService(IMongoDatabase database, IUserAuthentication userAuthentication)
+        public AccountService(IMongoDatabase database, ServiceOperation operations, IUserAuthentication userAuthentication)
         {
             _accountsCollection = database.GetCollection<AccountModel>("Accounts");
 
+            _operations = operations;
             _userAuthentication = userAuthentication;
         }
 
         #region CreateAccount(AccountModel account)
-        public string CreateAccount(AccountModel account)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-            if (EntryValidation.Name(account.Name) is { } error) return error;
-
-            var accountObj = _accountsCollection.Find(a => a.UserId == userId
-                                                      && a.Id == account.Id).FirstOrDefault();
-            if (accountObj == null)
+        public ResponseData CreateAccount(AccountModel account) =>
+            _operations.Run<ResponseData>(() =>
             {
+                var userId = _userAuthentication.GetCurrentUserId();
+                if (EntryValidation.Name(account.Name) is { } error) return ResponseData.Failure(error);
+
                 account.UserId = userId;
                 _accountsCollection.InsertOne(account);
-                return "Account saved sucessfully.";
-            }
-            else
-            {
-                return "An error has ocurred.";
-            }
-        }
+                return new ResponseData();
+            });
         #endregion
 
         #region UpdateAccount(AccountModel account)
-        public string UpdateAccount(AccountModel account)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-            if (EntryValidation.Name(account.Name) is { } error) return error;
+        public ResponseData UpdateAccount(AccountModel account) =>
+            _operations.Run<ResponseData>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
+                if (EntryValidation.Name(account.Name) is { } error) return ResponseData.Failure(error);
 
-            if (_accountsCollection.Find(a => a.UserId == userId
-                                         && a.Id == account.Id).Any())
-            {
                 account.UserId = userId;
-                _accountsCollection.ReplaceOne(a => a.UserId == userId 
-                                               && a.Id == account.Id, account);
-                return "Account updated sucessfully.";
-            }
-            else
-            {
-                return "The account could not be found.";
-            }
-        }
+                var result = _accountsCollection.ReplaceOne(
+                    item => item.UserId == userId && item.Id == account.Id, account);
+                return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Account not found.");
+            });
         #endregion
 
         #region AccountModel GetAccount(Guid id)
-        public AccountModel GetAccount(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
+        public ResponseData<AccountModel> GetAccount(Guid id) =>
+            _operations.Run<ResponseData<AccountModel>>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
 
-            return _accountsCollection.Find(a => a.UserId == userId
-                                            && a.Id == id).FirstOrDefault();
-        }
+                var item = _accountsCollection.Find(a => a.UserId == userId
+                                                && a.Id == id).FirstOrDefault();
+                return ResponseData<AccountModel>.Required(item, "Account not found.");
+            });
         #endregion
 
-        public async Task<List<AccountModel>> SearchAccountsAsync(CancellationToken cancellationToken = default)
-        {
-            var userId = await _userAuthentication.GetCurrentUserIdAsync();
-            return await _accountsCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
-        }
+        public Task<ResponseData<List<AccountModel>>> SearchAccountsAsync(CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<List<AccountModel>>>(async () =>
+            {
+                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var data = await _accountsCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
+                return new ResponseData<List<AccountModel>> { Data = data };
+            });
 
         #region DeleteAccount(Guid id)
-        public string DeleteAccount(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            if (_accountsCollection.Find(a => a.UserId == userId 
-                                         && a.Id == id).Any())
+        public ResponseData DeleteAccount(Guid id) =>
+            _operations.Run<ResponseData>(() =>
             {
-                _accountsCollection.DeleteOne(a => a.UserId == userId 
-                                              && a.Id == id);
-                return "Deleted with success.";
-            }
-            else
-            {
-                return "The account could not be found.";
-            }
-        } 
+                var userId = _userAuthentication.GetCurrentUserId();
+                var result = _accountsCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Account not found.");
+            });
         #endregion
     }
 }

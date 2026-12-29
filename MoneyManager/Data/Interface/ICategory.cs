@@ -1,13 +1,14 @@
 ﻿using MoneyManager.Data.Models;
+using MoneyManager.Shared;
 
 namespace MoneyManager.Data.Interface
 {
     public interface ICategory
     {
-        string CreateCategory(CategoryModel category);
-        string UpdateCategory(CategoryModel category);
-        CategoryModel GetCategory(Guid id);
-        Task<List<CategoryModel>> SearchCategoriesAsync(CancellationToken cancellationToken = default);
-        string DeleteCategory(Guid id);
+        ResponseData CreateCategory(CategoryModel category);
+        ResponseData UpdateCategory(CategoryModel category);
+        ResponseData<CategoryModel> GetCategory(Guid id);
+        Task<ResponseData<List<CategoryModel>>> SearchCategoriesAsync(CancellationToken cancellationToken = default);
+        ResponseData DeleteCategory(Guid id);
     }
 }

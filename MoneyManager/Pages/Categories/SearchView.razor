@@ -2,8 +2,15 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inject Radzen.NotificationService Notifications
 @inject ICategory categoryService
 @inject NavigationManager navigationManager
+
+@if (loadError is not null)
+{
+    <p role="alert">@loadError</p>
+    return;
+}
 
 <DefaultHeaderComponent Title="Categories"
                         ViewMode=@ViewMode
@@ -44,6 +51,8 @@
 </AutoTableComponent>
 
 @code {
+    private string? loadError;
+
     #region Properties
     private bool showNameError;
     CategoryModel Category = new();
@@ -63,7 +72,8 @@
     #region Task SearchCategories()
     private async Task SearchCategories()
     {
-        Categories = await categoryService.SearchCategoriesAsync();
+        if (!Notifications.TryRead(await categoryService.SearchCategoriesAsync(), out var categories, out loadError)) return;
+        Categories = categories;
         originals.Reset(Categories);
         StateHasChanged();
         await Task.CompletedTask;
@@ -76,7 +86,7 @@
         showNameError = EntryValidation.Name(Category.Name) is not null;
         if (!showNameError)
         {
-            categoryService.CreateCategory(Category);
+            if (!Notifications.ShowResponse(categoryService.CreateCategory(Category))) return;
             Category = new();
             await SearchCategories();
         }
@@ -90,7 +100,8 @@
         if (Categories.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var category in Categories.Where(originals.HasChanges))
         {
-            categoryService.UpdateCategory(category);
+            if (!Notifications.ShowResponse(categoryService.UpdateCategory(category))) return;
+            originals.Capture(category);
         }
         await SearchCategories();
         ViewMode = ViewModeEnum.View;
@@ -101,7 +112,7 @@
     #region Task DeleteCategory(CategoryModel category)
     private async Task DeleteCategory(CategoryModel category)
     {
-        categoryService.DeleteCategory(category.Id);
+        if (!Notifications.ShowResponse(categoryService.DeleteCategory(category.Id))) return;
         await SearchCategories();
         await Task.CompletedTask;
     }

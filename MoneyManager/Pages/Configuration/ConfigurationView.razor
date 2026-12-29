@@ -3,9 +3,9 @@
 @using MoneyManager.Data.Interface.Subscriptions
 @using MoneyManager.Data.Models
 @using MoneyManager.Data.Models.Configuration
-@using MoneyManager.Data.Services.Configuration
 @using MoneyManager.Data.Models.Subscriptions
 
+@inject Radzen.NotificationService Notifications
 @inject MoneyManager.Data.Interface.Configuration.IConfiguration configurationService
 @inject ICategory categoryService
 @inject ISubscription subscriptionService
@@ -97,21 +97,16 @@
     #region Task OnInitializedAsync()
     protected override async Task OnInitializedAsync()
     {
-        try
-        {
-            Configuration = await configurationService.GetConfigurationAsync();
-            originalConfiguration.Capture(Configuration);
-        }
-        catch (ConfigurationConflictException ex)
-        {
-            error = ex.Message;
-            return;
-        }
+        if (!Notifications.TryRead(await configurationService.GetConfigurationAsync(), out var configuration, out error)) return;
+        Configuration = configuration;
+        originalConfiguration.Capture(Configuration);
         await SearchCategories();
+        if (error is not null) return;
         await SearchSubscriptionsAsync();
+        if (error is not null) return;
         await SearchAccounts();
+        if (error is not null) return;
         await SearchSellers();
-        await base.OnInitializedAsync();
     }
     #endregion
 
@@ -119,7 +114,7 @@
     #region Task SearchCategories()
     private async Task SearchCategories()
     {
-        List<CategoryModel> categoriesBase = await categoryService.SearchCategoriesAsync();
+        if (!Notifications.TryRead(await categoryService.SearchCategoriesAsync(), out var categoriesBase, out error)) return;
         Categories.Clear();
         foreach (var catBase in categoriesBase)
         {
@@ -138,7 +133,8 @@
     #region Task SearchAccounts()
     private async Task SearchAccounts()
     {
-        Accounts = await accountService.SearchAccountsAsync();
+        if (!Notifications.TryRead(await accountService.SearchAccountsAsync(), out var accounts, out error)) return;
+        Accounts = accounts;
         await Task.CompletedTask;
     }
     #endregion
@@ -146,7 +142,8 @@
     #region Task SearchSellers()
     private async Task SearchSellers()
     {
-        Sellers = await sellerService.SearchSellersAsync();
+        if (!Notifications.TryRead(await sellerService.SearchSellersAsync(), out var sellers, out error)) return;
+        Sellers = sellers;
         await Task.CompletedTask;
     }
     #endregion
@@ -154,7 +151,8 @@
     #region Task SearchSubscriptionsAsync()
     public async Task SearchSubscriptionsAsync()
     {
-        Subscriptions = await subscriptionService.SearchSubscriptionsAsync();
+        if (!Notifications.TryRead(await subscriptionService.SearchSubscriptionsAsync(), out var subscriptions, out error)) return;
+        Subscriptions = subscriptions;
         originalSubscriptions.Reset(Subscriptions);
         await Task.CompletedTask;
     }
@@ -165,10 +163,11 @@
     {
         foreach (var sub in Subscriptions.Where(originalSubscriptions.HasChanges))
         {
-            if (originalSubscriptions.IsNew(sub))
-                subscriptionService.CreateSubscription(sub);
-            else
-                subscriptionService.UpdateSubscription(sub);
+            var response = originalSubscriptions.IsNew(sub)
+                ? subscriptionService.CreateSubscription(sub)
+                : subscriptionService.UpdateSubscription(sub);
+            if (!Notifications.ShowResponse(response)) return;
+            originalSubscriptions.Capture(sub);
         }
         await SearchSubscriptionsAsync();
         ViewMode = ViewModeEnum.View;
@@ -180,24 +179,12 @@
     #region Task UpdateAllAsync()
     public async Task UpdateAllAsync()
     {
-        if (Subscriptions.Any(item => EntryValidation.Subscription(item) is not null && originalSubscriptions.HasChanges(item))) return;
+        if (Subscriptions.Any(item => !EntryValidation.ValidateSubscription(item).Success && originalSubscriptions.HasChanges(item))) return;
 
-        try
+        if (originalConfiguration.HasChanges(Configuration))
         {
-            if (originalConfiguration.HasChanges(Configuration))
-            {
-                if (!await configurationService.UpdateConfigurationAsync(Configuration))
-                {
-                    error = "Configuration could not be saved. Reload to check the current settings.";
-                    return;
-                }
-                originalConfiguration.Capture(Configuration);
-            }
-        }
-        catch (ConfigurationConflictException ex)
-        {
-            error = ex.Message;
-            return;
+            if (!Notifications.ShowResponse(await configurationService.UpdateConfigurationAsync(Configuration))) return;
+            originalConfiguration.Capture(Configuration);
         }
         await UpdateSubscriptions();
     }

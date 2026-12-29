@@ -4,16 +4,18 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inject Radzen.NotificationService Notifications
 @inject IMonthSheet monthSheetService
 @inject NavigationManager navigationManager
 
+@if (loadError is not null)
+{
+    <p role="alert">@loadError</p>
+    return;
+}
+
 <HeaderComponent Title="Month Sheets"
                  SubTitle="This table provides a clear summary of your income and expenses across different months. Use it to track patterns, compare financial performance, and maintain a well-organized view of your finances at a glance. Keep your budgeting simple and effective!" />
-
-@if (message is not null)
-{
-    <p role="status">@message</p>
-}
 
 <AutoTableComponent DataSource=@MonthSheets
                     TItem=MonthSheetModel
@@ -62,13 +64,14 @@
 </CardComponent>
 
 @code {
+    private string? loadError;
+
     #region Properties
     List<MonthSheetModel> MonthSheets = new List<MonthSheetModel>();
     DateTimeOffset NewMonthSheetDate = DateTimeOffset.Now;
     #endregion
 
     private bool busy = true;
-    private string? message;
 
     protected override async Task OnInitializedAsync()
     {
@@ -78,27 +81,24 @@
 
     private async Task ReloadAsync()
     {
-        MonthSheets = await monthSheetService.SearchMonthSheetsAsync();
+        if (!Notifications.TryRead(await monthSheetService.SearchMonthSheetsAsync(), out var monthSheets, out loadError)) return;
+        MonthSheets = monthSheets;
     }
 
     private Task AddNewMonthSheetAsync(MonthSheetModel sheet) =>
-        ChangeAsync(() => monthSheetService.CreateMonthSheetAsync(sheet), "Check for an existing sheet or movement dates outside this month.");
+        ChangeAsync(() => monthSheetService.CreateMonthSheetAsync(sheet));
 
     private Task DeleteMonthSheet(MonthSheetModel sheet) =>
-        ChangeAsync(() => monthSheetService.DeleteMonthSheetAsync(sheet), "The sheet was changed or deleted. Check the refreshed list.");
+        ChangeAsync(() => monthSheetService.DeleteMonthSheetAsync(sheet));
 
-    private async Task ChangeAsync(Func<Task<bool>> change, string conflict)
+    private async Task ChangeAsync(Func<Task<ResponseData>> change)
     {
         if (busy) return;
         busy = true;
         try
         {
-            message = await change() ? null : conflict;
+            if (!Notifications.ShowResponse(await change())) return;
             await ReloadAsync();
-        }
-        catch (MoneyManager.Data.Services.Configuration.ConfigurationConflictException ex)
-        {
-            message = ex.Message;
         }
         finally
         {

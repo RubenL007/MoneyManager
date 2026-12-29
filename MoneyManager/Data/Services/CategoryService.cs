@@ -9,90 +9,72 @@ namespace MoneyManager.Data.Services
     public class CategoryService : ICategory
     {
         private readonly IMongoCollection<CategoryModel> _categoriesCollection;
+        private readonly ServiceOperation _operations;
         private readonly IUserAuthentication _userAuthentication;
 
-        public CategoryService(IMongoDatabase database, IUserAuthentication userAuthentication)
+        public CategoryService(IMongoDatabase database, ServiceOperation operations, IUserAuthentication userAuthentication)
         {
             _categoriesCollection = database.GetCollection<CategoryModel>("Categories");
 
+            _operations = operations;
             _userAuthentication = userAuthentication;
         }
 
         #region CreateCategory(CategoryModel category)
-        public string CreateCategory(CategoryModel category)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-            if (EntryValidation.Name(category.Name) is { } error) return error;
-
-            var categoryObj = _categoriesCollection.Find(c => c.UserId == userId
-                                                         && c.Id == category.Id).FirstOrDefault();
-            if (categoryObj == null)
+        public ResponseData CreateCategory(CategoryModel category) =>
+            _operations.Run<ResponseData>(() =>
             {
+                var userId = _userAuthentication.GetCurrentUserId();
+                if (EntryValidation.Name(category.Name) is { } error) return ResponseData.Failure(error);
+
                 category.UserId = userId;
                 _categoriesCollection.InsertOne(category);
-                return "Category saved sucessfully.";
-            }
-            else
-            {
-                return "An error has ocurred.";
-            }
-        }
+                return new ResponseData();
+            });
         #endregion
 
         #region UpdateCategory(CategoryModel category)
-        public string UpdateCategory(CategoryModel category)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-            if (EntryValidation.Name(category.Name) is { } error) return error;
+        public ResponseData UpdateCategory(CategoryModel category) =>
+            _operations.Run<ResponseData>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
+                if (EntryValidation.Name(category.Name) is { } error) return ResponseData.Failure(error);
 
-            if (_categoriesCollection.Find(c => c.UserId == userId 
-                                           && c.Id == category.Id).Any())
-            {
                 category.UserId = userId;
-                _categoriesCollection.ReplaceOne(c => c.UserId == userId
-                                                 && c.Id == category.Id, category);
-                return "Category updated sucessfully.";
-            }
-            else
-            {
-                return "The category could not be found.";
-            }
-        }
+                var result = _categoriesCollection.ReplaceOne(
+                    item => item.UserId == userId && item.Id == category.Id, category);
+                return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Category not found.");
+            });
         #endregion
 
         #region CategoryModel GetCategory(Guid id)
-        public CategoryModel GetCategory(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
+        public ResponseData<CategoryModel> GetCategory(Guid id) =>
+            _operations.Run<ResponseData<CategoryModel>>(() =>
+            {
+                var userId = _userAuthentication.GetCurrentUserId();
 
-            return _categoriesCollection.Find(c => c.UserId == userId 
-                                              && c.Id == id).FirstOrDefault();
-        }
+                var item = _categoriesCollection.Find(c => c.UserId == userId
+                                                  && c.Id == id).FirstOrDefault();
+                return ResponseData<CategoryModel>.Required(item, "Category not found.");
+            });
         #endregion
 
-        public async Task<List<CategoryModel>> SearchCategoriesAsync(CancellationToken cancellationToken = default)
-        {
-            var userId = await _userAuthentication.GetCurrentUserIdAsync();
-            return await _categoriesCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
-        }
+        public Task<ResponseData<List<CategoryModel>>> SearchCategoriesAsync(CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<List<CategoryModel>>>(async () =>
+            {
+                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var data = await _categoriesCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
+                return new ResponseData<List<CategoryModel>> { Data = data };
+            });
 
         #region DeleteCategory(Guid id)
-        public string DeleteCategory(Guid id)
-        {
-            var userId = _userAuthentication.GetCurrentUserId();
-
-            if (_categoriesCollection.Find(c => c.UserId == userId 
-                                           && c.Id == id).Any())
+        public ResponseData DeleteCategory(Guid id) =>
+            _operations.Run<ResponseData>(() =>
             {
-                _categoriesCollection.DeleteOne(c => c.UserId == userId 
-                                                && c.Id == id);
-                return "Deleted with success.";
-            }
-            else
-            {
-                return "The category could not be found.";
-            }
-        } 
+                var userId = _userAuthentication.GetCurrentUserId();
+                var result = _categoriesCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Category not found.");
+            });
         #endregion
     }
 }

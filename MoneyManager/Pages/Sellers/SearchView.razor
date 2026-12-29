@@ -2,8 +2,15 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inject Radzen.NotificationService Notifications
 @inject ISeller sellerService
 @inject NavigationManager navigationManager
+
+@if (loadError is not null)
+{
+    <p role="alert">@loadError</p>
+    return;
+}
 
 <DefaultHeaderComponent Title="Sellers"
                         ViewMode=@ViewMode
@@ -40,6 +47,8 @@
 </AutoTableComponent>
 
 @code {
+    private string? loadError;
+
     #region Properties
     private bool showNameError;
     SellerModel Seller = new();
@@ -59,7 +68,8 @@
     #region Task SearchSellers()
     private async Task SearchSellers()
     {
-        Sellers = await sellerService.SearchSellersAsync();
+        if (!Notifications.TryRead(await sellerService.SearchSellersAsync(), out var sellers, out loadError)) return;
+        Sellers = sellers;
         originals.Reset(Sellers);
         StateHasChanged();
         await Task.CompletedTask;
@@ -72,7 +82,7 @@
         showNameError = EntryValidation.Name(Seller.Name) is not null;
         if (!showNameError)
         {
-            sellerService.CreateSeller(Seller);
+            if (!Notifications.ShowResponse(sellerService.CreateSeller(Seller))) return;
             Seller = new();
             await SearchSellers();
         }
@@ -86,7 +96,8 @@
         if (Sellers.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var seller in Sellers.Where(originals.HasChanges))
         {
-            sellerService.UpdateSeller(seller);
+            if (!Notifications.ShowResponse(sellerService.UpdateSeller(seller))) return;
+            originals.Capture(seller);
         }
         await SearchSellers();
         ViewMode = ViewModeEnum.View;
@@ -97,7 +108,7 @@
     #region Task DeleteSeller(SellerModel seller)
     private async Task DeleteSeller(SellerModel seller)
     {
-        sellerService.DeleteSeller(seller.Id);
+        if (!Notifications.ShowResponse(sellerService.DeleteSeller(seller.Id))) return;
         await SearchSellers();
         await Task.CompletedTask;
     }

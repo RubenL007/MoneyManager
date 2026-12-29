@@ -30,7 +30,9 @@
             <DemoControls />
         }
         <article class="content px-4">
-            @Body
+            <PageErrorBoundary>
+                @Body
+            </PageErrorBoundary>
         </article>
     </main>
 </div>

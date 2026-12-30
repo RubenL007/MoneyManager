@@ -19,7 +19,7 @@
     return;
 }
 
-<fieldset disabled="@Saving">
+<EditGuard Saving="@Saving" HasChanges="HasUnsavedChanges">
 <DefaultHeaderComponent Title="Categories"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
@@ -33,6 +33,7 @@
                     TItem=CategoryModel
                     FieldError="@((item, field) => field == nameof(CategoryModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
+                    OnValueChange="StateHasChanged"
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
                     DeleteRowMethod=@(row => RunWriteAsync(() => DeleteCategory(row)))
                     PropertiesNotShown=@(new () {
@@ -58,9 +59,12 @@
     </FooterTools>
 </AutoTableComponent>
 
-</fieldset>
+</EditGuard>
 
 @code {
+    private bool HasUnsavedChanges() =>
+        !string.IsNullOrEmpty(Category.Name) || Categories.Any(originals.HasChanges);
+
     private string? loadError;
 
     #region Properties

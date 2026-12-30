@@ -20,7 +20,7 @@
     return;
 }
 
-<fieldset disabled="@Saving">
+<EditGuard Saving="@Saving" HasChanges="HasUnsavedChanges">
 <DefaultHeaderComponent Title="Balance"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
@@ -123,9 +123,12 @@
     }
 </div>
 
-</fieldset>
+</EditGuard>
 
 @code {
+    private bool HasUnsavedChanges() =>
+        Balances.Any(originals.HasChanges);
+
     private string? loadError;
 
     #region Properties

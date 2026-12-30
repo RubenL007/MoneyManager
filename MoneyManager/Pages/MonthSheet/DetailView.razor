@@ -24,7 +24,7 @@
     return;
 }
 
-<fieldset disabled="@Saving">
+<EditGuard Saving="@Saving" HasChanges="HasUnsavedChanges">
 <CardComponent>
     <DefaultHeaderComponent Title=@MonthSheet.Date.ToString("Y")
                             EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
@@ -183,9 +183,12 @@ else
     <h4>No Categories added.</h4>
 }
 
-</fieldset>
+</EditGuard>
 
 @code {
+    private bool HasUnsavedChanges() =>
+        loaded && original.HasChanges(MonthSheet);
+
     #region Parameters
     [Parameter] public string? MonthDate { get; set; }
     [Parameter] public Guid MonthSheetId { get; set; }
@@ -272,6 +275,7 @@ else
 
         if (delete)
         {
+            loaded = false;
             navigationManager.NavigateTo("/Monthsheets");
             return;
         }

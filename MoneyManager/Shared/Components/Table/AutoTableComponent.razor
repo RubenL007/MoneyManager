@@ -81,11 +81,13 @@
                                     else if (propType == typeof(string))
                                     {
                                         <InputTextComponent aria-label="@fieldLabel" @bind-Value=@PropertyWrapperHelper.GetStringWrapper(item!, property).Value
+                                                            @bind-Value:after="NotifyChangeAsync"
                                         ViewMode=@ViewMode />
                                     }
                                     else if (propType == typeof(bool))
                                     {
                                         <InputCheckBoxComponent aria-label="@fieldLabel" @bind-Value=@PropertyWrapperHelper.GetBoolWrapper(item!, property).Value
+                                                                @bind-Value:after="NotifyChangeAsync"
                                         ViewMode=@ViewMode />
                                     }
                                     else if (propType == typeof(decimal))
@@ -119,6 +121,7 @@
                                         {
                                             <InputMultiSelectComponent AriaLabel="@fieldLabel" TItem="object"
                                                                        @bind-SelectedItems="PropertyWrapperHelper.GetListWrapper(item!, property).Value"
+                                                                       @bind-SelectedItems:after="NotifyChangeAsync"
                                                                        Items="DataForSelects.First(x => x.PropertyType == innerType && x.PropertyName == property.Name).Options"
                                                                        ViewMode="@ViewMode" />
                                         }
@@ -128,6 +131,7 @@
                                         if (DataForSelects.Any(x => x.PropertyType == propType && x.PropertyName == property.Name))
                                         {
                                             <InputSelectComponent AriaLabel="@fieldLabel" @bind-SelectedItem=@(PropertyWrapperHelper.GetObjectWrapper(item!, property).Value)
+                                                                  @bind-SelectedItem:after="NotifyChangeAsync"
                                                                   Items=@DataForSelects.First(x => x.PropertyType == propType && x.PropertyName == property.Name).Options
                                                                   ViewMode=@ViewMode />
                                         }
@@ -137,6 +141,7 @@
                                         foreach (var enu in EnumsTypes.Where(e => e == propType))
                                         {
                                         <AutoTableEnumSelect AriaLabel="@fieldLabel" @bind-SelectedItem=@PropertyWrapperHelper.GetObjectWrapper(item!, property).Value
+                                                             @bind-SelectedItem:after="NotifyChangeAsync"
                                                              EnumType=@enu
                                                              ViewMode=@ViewMode />
                                         }
@@ -312,6 +317,8 @@
     /// </summary>
     [Parameter] public List<PropertyInfo> PropertiesNotShown { get; set; } = new();
     #endregion
+
+    private Task NotifyChangeAsync() => OnValueChange.InvokeAsync(null);
 
     #region Properties
     private List<PropertyInfo> Properties { get; set; } = new();

@@ -1,0 +1,27 @@
+@namespace MoneyManager.Shared.Components
+@inject IJSRuntime JS
+
+@{
+    var dirty = HasChanges();
+}
+
+<NavigationLock ConfirmExternalNavigation="@dirty" OnBeforeInternalNavigation="BeforeNavigationAsync" />
+
+<fieldset disabled="@Saving" data-edit-guard data-unsaved="@(dirty ? "true" : null)">
+    @ChildContent
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public Func<bool> HasChanges { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public bool Saving { get; set; }
+
+    private async Task BeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (!HasChanges() && !await JS.InvokeAsync<bool>("editGuard.hasUncommittedInput", context.CancellationToken)) return;
+
+        if (!await JS.InvokeAsync<bool>("confirm", context.CancellationToken,
+            "You have unsaved changes. Leave this page and discard them?"))
+            context.PreventNavigation();
+    }
+}

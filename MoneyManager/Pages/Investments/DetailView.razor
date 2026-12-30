@@ -25,7 +25,7 @@
     return;
 }
 
-<fieldset disabled="@Saving">
+<EditGuard Saving="@Saving" HasChanges="HasUnsavedChanges">
 <DefaultHeaderComponent Title="@Investment.Name"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
@@ -122,6 +122,7 @@
 <AutoTableComponent DataSource=@Investment.Transactions
                     TItem=TransactionModel
                     ViewMode=@ViewMode
+                    OnValueChange="StateHasChanged"
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
                     DeleteRowMethod=@(row => Investment.Transactions.RemoveAll(x => x.Id == row.Id))
                     AddNewMethod=@(() => Investment.Transactions.Add(new()))
@@ -132,9 +133,12 @@
                                         }) >
 </AutoTableComponent>
 
-</fieldset>
+</EditGuard>
 
 @code {
+    private bool HasUnsavedChanges() =>
+        Investment is not null && original.HasChanges(Investment);
+
     #region Parameters
     [Parameter] public Guid InvestmentId { get; set; }
     #endregion
@@ -193,6 +197,7 @@
         var token = ReadToken;
         var response = await investmentService.DeleteInvestmentAsync(Investment.Id);
         if (token.IsCancellationRequested || !Notifications.ShowResponse(response)) return;
+        Investment = null;
         navigationManager.NavigateTo("/Investments");
     }
     #endregion

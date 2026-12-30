@@ -19,7 +19,7 @@
     return;
 }
 
-<fieldset disabled="@Saving">
+<EditGuard Saving="@Saving" HasChanges="HasUnsavedChanges">
 <DefaultHeaderComponent Title="Accounts"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
@@ -33,6 +33,7 @@
                     TItem=AccountModel
                     FieldError="@((item, field) => field == nameof(AccountModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
+                    OnValueChange="StateHasChanged"
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
                     DeleteRowMethod=@(row => RunWriteAsync(() => DeleteAccount(row)))
                     PropertiesNotShown=@(new () {
@@ -57,9 +58,12 @@
     </FooterTools>
 </AutoTableComponent>
 
-</fieldset>
+</EditGuard>
 
 @code {
+    private bool HasUnsavedChanges() =>
+        !string.IsNullOrEmpty(Account.Name) || Accounts.Any(originals.HasChanges);
+
     private string? loadError;
 
     #region Properties

@@ -173,6 +173,10 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 **Regressão do 18.5.** Com serviços simulados nos sete pontos de eliminação, cancelar não chamou o serviço e confirmar chamou-o uma vez. No Chrome, editar uma conta fictícia e cancelar a eliminação manteve a linha e a alteração. Confirmar removeu a linha. Repetir em demonstração com o botão de eliminar da lista e do detalhe da mesma folha.
 
+**18.6 — Implementado, em revisão.** O [EditGuard](../MoneyManager/Shared/Components/EditGuard.razor) usa NavigationLock e os valores originais nas oito vistas com edições. Inclui os nomes em preenchimento de novos registos. Escolher uma data de criação ou uma categoria por adicionar, por si só, não altera os dados. O [apoio no navegador](../MoneyManager/wwwroot/EditGuard.js) protege texto e números ainda em foco. O navegador controla a apresentação e o texto do aviso ao fechar ou recarregar. Para mudar de demonstração é preciso guardar ou abandonar primeiro a página com alterações, pois a sessão muda antes do recarregamento.
+
+**Regressão do 18.6.** Chrome com contas fictícias e serviço simulado. Editar e tentar sair, cancelar e confirmar que o valor se mantém. Repetir com um nome novo, uma gravação recusada e ao recarregar antes e depois de sair do campo. Confirmar que guardar, repor o valor original ou apenas entrar em edição permite sair sem aviso. Verificar que a demonstração não muda com alterações pendentes. Testadas também a deteção e a reposição de receitas, transações e subscrições nos modelos das páginas. Validar em telemóvel e confirmar que eliminar uma folha ou investimento não gera um segundo pedido de confirmação.
+
 **Aceitação.** Testar rato, teclado e ecrã estreito. Confirmar que mudar e limpar uma seleção atualiza o modelo uma vez. Dar nome acessível aos botões de ícone, associar rótulos aos campos e indicar carregamento, sucesso e erro. Confirmar eliminações persistentes e avisar antes de abandonar edições. Comparar gráfico e tabela após criar, editar e apagar o último saldo.
 
 #### 19. Medir consultas, índices e volume carregado

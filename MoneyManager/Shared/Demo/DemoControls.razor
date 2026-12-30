@@ -39,6 +39,13 @@ else
         error = null;
         try
         {
+            // The session changes before the forced reload can be cancelled.
+            if (await JS.InvokeAsync<bool>("editGuard.hasPendingChanges"))
+            {
+                await JS.InvokeVoidAsync("alert", "Save your edits or leave the page to discard them before switching demo mode.");
+                return;
+            }
+
             var prompt = exit
                 ? "Exit demo mode and discard your changes to the examples?"
                 : Session.IsActive

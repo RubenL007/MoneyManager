@@ -19,7 +19,7 @@
     return;
 }
 
-<fieldset disabled="@Saving">
+<EditGuard Saving="@Saving" HasChanges="HasUnsavedChanges">
 <DefaultHeaderComponent Title="Sellers"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
@@ -33,6 +33,7 @@
                     TItem=SellerModel
                     FieldError="@((item, field) => field == nameof(SellerModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
+                    OnValueChange="StateHasChanged"
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
                     DeleteRowMethod=@(row => RunWriteAsync(() => DeleteSeller(row)))>
     <FooterTools>
@@ -54,9 +55,12 @@
     </FooterTools>
 </AutoTableComponent>
 
-</fieldset>
+</EditGuard>
 
 @code {
+    private bool HasUnsavedChanges() =>
+        !string.IsNullOrEmpty(Seller.Name) || Sellers.Any(originals.HasChanges);
+
     private string? loadError;
 
     #region Properties

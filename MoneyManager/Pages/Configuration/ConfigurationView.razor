@@ -25,7 +25,7 @@
     return;
 }
 
-<fieldset disabled="@Saving">
+<EditGuard Saving="@Saving" HasChanges="HasUnsavedChanges">
 <EditForm Model=@Configuration>
     <CardComponent>
         <DefaultHeaderComponent Title="Define the values that new Month Sheets will be created with"
@@ -67,6 +67,7 @@
                     TItem=@SubscriptionModel
                     FieldError=@EntryValidation.Subscription
                     DateInputFormat="d"
+                    OnValueChange="StateHasChanged"
                     IsEditableTable=@(ViewMode == ViewModeEnum.Edit)
                     AddNewMethod=@(() => Subscriptions.Add(new()))
                     IsDateInputLimitedToDate=false
@@ -88,9 +89,12 @@
                         })
                     EnumsTypes=@(new(){ typeof(RecurringUnitEnum) }) />
 
-</fieldset>
+</EditGuard>
 
 @code {
+    private bool HasUnsavedChanges() =>
+        originalConfiguration.HasChanges(Configuration) || Subscriptions.Any(originalSubscriptions.HasChanges);
+
     #region Properties
     private string? error;
     public ConfigurationModel Configuration { get; set; } = new();

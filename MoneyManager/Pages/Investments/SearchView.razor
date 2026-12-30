@@ -20,7 +20,7 @@
     return;
 }
 
-<fieldset disabled="@Saving">
+<EditGuard Saving="@Saving" HasChanges="HasUnsavedChanges">
 <DefaultHeaderComponent Title="Investments">
     <ExtraRightContent>
         <AutoExportButton Data=@Investments />
@@ -49,9 +49,12 @@
     </FooterTools>
 </AutoTableComponent>
 
-</fieldset>
+</EditGuard>
 
 @code {
+    private bool HasUnsavedChanges() =>
+        !string.IsNullOrEmpty(NewInvestment.Name);
+
     private string? loadError;
 
     #region Properties

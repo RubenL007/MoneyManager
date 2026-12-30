@@ -252,6 +252,7 @@ else
 
     private async Task SaveChangesAsync(bool delete)
     {
+        if (delete && !await ConfirmDeleteAsync($"the month sheet for {MonthSheet.Date:Y}")) return;
         if (!delete && MonthSheet.HasInvalidDates())
         {
             message = "Check the dates of earnings and expenses before saving.";

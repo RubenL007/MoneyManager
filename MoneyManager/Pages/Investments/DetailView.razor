@@ -189,6 +189,7 @@
     private async Task DeleteInvestment()
     {
         if (Investment is null) return;
+        if (!await ConfirmDeleteAsync($"the investment “{Investment.Name}” and its transactions")) return;
         var token = ReadToken;
         var response = await investmentService.DeleteInvestmentAsync(Investment.Id);
         if (token.IsCancellationRequested || !Notifications.ShowResponse(response)) return;

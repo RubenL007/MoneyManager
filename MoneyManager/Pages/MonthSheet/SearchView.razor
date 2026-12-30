@@ -82,11 +82,12 @@
         ChangeAsync(() => monthSheetService.CreateMonthSheetAsync(sheet));
 
     private Task DeleteMonthSheet(MonthSheetModel sheet) =>
-        ChangeAsync(() => monthSheetService.DeleteMonthSheetAsync(sheet));
+        ChangeAsync(() => monthSheetService.DeleteMonthSheetAsync(sheet), $"the month sheet for {sheet.Date:Y}");
 
-    private Task ChangeAsync(Func<Task<ResponseData>> change) =>
+    private Task ChangeAsync(Func<Task<ResponseData>> change, string? deleteTarget = null) =>
         RunWriteAsync(async () =>
         {
+            if (deleteTarget is not null && !await ConfirmDeleteAsync(deleteTarget)) return;
             if (!Notifications.ShowResponse(await change())) return;
             await LoadAsync();
         });

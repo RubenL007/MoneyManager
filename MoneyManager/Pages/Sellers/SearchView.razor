@@ -110,6 +110,7 @@
     #region Task DeleteSeller(SellerModel seller)
     private async Task DeleteSeller(SellerModel seller)
     {
+        if (!await ConfirmDeleteAsync($"the seller “{seller.Name}”")) return;
         if (!Notifications.ShowResponse(await sellerService.DeleteSellerAsync(seller.Id))) return;
         await SearchSellers();
     }

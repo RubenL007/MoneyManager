@@ -200,6 +200,7 @@
     #region Task DeleteBalance(BalanceModel balance)
     private async Task DeleteBalance(BalanceModel balance)
     {
+        if (!await ConfirmDeleteAsync($"the balance for {balance.Date:d}")) return;
         if (!Notifications.ShowResponse(await BalanceService.DeleteBalanceAsync(balance.Id))) return;
         await SearchBalances();
     }

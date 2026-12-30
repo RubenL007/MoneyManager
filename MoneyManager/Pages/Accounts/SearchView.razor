@@ -113,6 +113,7 @@
     #region Task DeleteAccount(AccountModel account)
     private async Task DeleteAccount(AccountModel account)
     {
+        if (!await ConfirmDeleteAsync($"the account “{account.Name}”")) return;
         if (!Notifications.ShowResponse(await accountService.DeleteAccountAsync(account.Id))) return;
         await SearchAccounts();
     }

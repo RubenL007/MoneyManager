@@ -169,6 +169,10 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 **Regressão do 18.4.** Chrome com componentes Blazor e dados fictícios, a 375 e 1200 px. Abrir a seleção múltipla com Tab e Enter, selecionar tudo e alternar uma opção com Espaço, clicar no texto de outra opção e confirmar uma alteração por ação. Fechar com Escape e verificar o regresso do foco. Abrir detalhes por teclado e rato. Verificar os nomes dos campos, os botões de eliminação, os identificadores únicos e a largura da página de teste. Validar também nas páginas completas e com leitor de ecrã.
 
+**18.5 — Implementado, em revisão.** A confirmação nativa do navegador em [DataPage](../MoneyManager/Shared/DataPage.cs) identifica o registo antes de eliminar contas, categorias, vendedores, saldos, investimentos ou folhas mensais (lista e detalhe). Remover receitas, despesas ou transações em edição continua sem aviso, pois a remoção só é gravada ao guardar.
+
+**Regressão do 18.5.** Com serviços simulados nos sete pontos de eliminação, cancelar não chamou o serviço e confirmar chamou-o uma vez. No Chrome, editar uma conta fictícia e cancelar a eliminação manteve a linha e a alteração. Confirmar removeu a linha. Repetir em demonstração com o botão de eliminar da lista e do detalhe da mesma folha.
+
 **Aceitação.** Testar rato, teclado e ecrã estreito. Confirmar que mudar e limpar uma seleção atualiza o modelo uma vez. Dar nome acessível aos botões de ícone, associar rótulos aos campos e indicar carregamento, sucesso e erro. Confirmar eliminações persistentes e avisar antes de abandonar edições. Comparar gráfico e tabela após criar, editar e apagar o último saldo.
 
 #### 19. Medir consultas, índices e volume carregado

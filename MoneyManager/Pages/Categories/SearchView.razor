@@ -114,6 +114,7 @@
     #region Task DeleteCategory(CategoryModel category)
     private async Task DeleteCategory(CategoryModel category)
     {
+        if (!await ConfirmDeleteAsync($"the category “{category.Name}”")) return;
         if (!Notifications.ShowResponse(await categoryService.DeleteCategoryAsync(category.Id))) return;
         await SearchCategories();
     }

@@ -5,6 +5,7 @@
         type="button"
         hidden=@(!IsVisible)
         disabled=@(ViewMode == ViewModeEnum.Edit ? false : true)
+        aria-label="@IconLabel"
         title=@Tooltip>
     @if (!string.IsNullOrWhiteSpace(IconClass))
     {
@@ -54,6 +55,10 @@
     [Parameter]
     public ButtonTypeEnum ButtonType { get; set; } = ButtonTypeEnum.Default;
 
+
+    private string? IconLabel => NoDisplayName || string.IsNullOrWhiteSpace(DisplayName)
+        ? (string.IsNullOrWhiteSpace(Tooltip) ? DisplayName : Tooltip)
+        : null;
 
     protected override void OnInitialized()
     {

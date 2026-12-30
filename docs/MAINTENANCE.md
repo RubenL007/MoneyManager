@@ -165,7 +165,9 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 **18.3 — Implementado, em revisão.** A [vista de saldos](../MoneyManager/Pages/Balance/SearchView.razor) recalcula as séries por conta após carregar e adicionar saldos, sem nova consulta ao adicionar. O recarregamento após guardar ou eliminar usa o mesmo cálculo. Reproduzidos e corrigidos os dois desvios com um serviço simulado. Para repetir, criar saldos fora de ordem, editar um valor decimal e apagar até ao último saldo. Comparar as datas e os valores das séries com a tabela e confirmar que o gráfico fica sem séries por conta.
 
-**Pendente.** A tabela dinâmica usa células clicáveis.
+**18.4 — Implementado, em revisão.** Os campos têm rótulos associados ou nomes acessíveis. Na tabela, os campos incluem a coluna e a linha. Os botões de ícone identificam a ação. A célula de detalhe mantém o aspeto original e abre com clique ou Enter. A seleção múltipla usa controlos HTML nativos com foco visível.
+
+**Regressão do 18.4.** Chrome com componentes Blazor e dados fictícios, a 375 e 1200 px. Abrir a seleção múltipla com Tab e Enter, selecionar tudo e alternar uma opção com Espaço, clicar no texto de outra opção e confirmar uma alteração por ação. Fechar com Escape e verificar o regresso do foco. Abrir detalhes por teclado e rato. Verificar os nomes dos campos, os botões de eliminação, os identificadores únicos e a largura da página de teste. Validar também nas páginas completas e com leitor de ecrã.
 
 **Aceitação.** Testar rato, teclado e ecrã estreito. Confirmar que mudar e limpar uma seleção atualiza o modelo uma vez. Dar nome acessível aos botões de ícone, associar rótulos aos campos e indicar carregamento, sucesso e erro. Confirmar eliminações persistentes e avisar antes de abandonar edições. Comparar gráfico e tabela após criar, editar e apagar o último saldo.
 

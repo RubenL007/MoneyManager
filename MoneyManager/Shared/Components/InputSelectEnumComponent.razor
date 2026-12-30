@@ -3,7 +3,7 @@
 
 @if (!string.IsNullOrWhiteSpace(DisplayName))
 {
-    <label>@DisplayName</label>
+    <label for="@Id">@DisplayName</label>
 }
 
 <select @onchange=@ChangeSelectedItem

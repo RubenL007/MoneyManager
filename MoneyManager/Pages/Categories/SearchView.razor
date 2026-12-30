@@ -43,7 +43,7 @@
         <EditForm Model=@Category>
             <div class="row d-flex align-items-center">
                 <div class="col-2">
-                    <InputText @bind-Value=@Category.Name />
+                    <InputText aria-label="New category name" @bind-Value=@Category.Name />
                     @if (showNameError && EntryValidation.Name(Category.Name) is { } error)
                     {
                         <small class="text-danger" role="alert">@error</small>

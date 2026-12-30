@@ -52,8 +52,8 @@
                                       ViewMode=@ViewMode />
             </div>
             <div class="col-4">
-                <label>Estimated Balance</label>
-                <input value=@Configuration.DefaultEstimatedBalance.ToString()
+                <label for="summary-estimated-balance">Estimated Balance</label>
+                <input id="summary-estimated-balance" value=@Configuration.DefaultEstimatedBalance.ToString()
                        type="text"
                        disabled=@true>
             </div>

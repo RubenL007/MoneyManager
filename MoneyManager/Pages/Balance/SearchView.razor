@@ -69,7 +69,7 @@
         </div>
         <div class="col-auto">
             <EditForm Model=@Balance>
-                <InputDateComponent @bind-Value=@Balance.Date
+                <InputDateComponent aria-label="New balance date" @bind-Value=@Balance.Date
                                     ViewMode=@ViewMode />
             </EditForm>
         </div>
@@ -89,7 +89,7 @@
                         <ButtonComponent OnClick=@(() => RunWriteAsync(() => DeleteBalance(balance)))
                                          Color=@ColorsEnum.danger
                                          IconClass="oi oi-trash"
-                                         Tooltip="Delete this Balance"
+                                         Tooltip="@($"Delete balance for {balance.Date:d}")"
                                          IsVisible=@(ViewMode == ViewModeEnum.Edit ? true : false ) />
                     </div>
                 </div>

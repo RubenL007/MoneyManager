@@ -22,11 +22,11 @@
             {
                 foreach (var property in Properties)
                 {
-                    <th>@GetFieldName(property)</th>
+                    <th scope="col">@GetFieldName(property)</th>
                 }
                 if (DeleteRowMethod.HasDelegate && ViewMode == ViewModeEnum.Edit)
                 {
-                    <th></th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
                 }
             }
             else
@@ -38,11 +38,15 @@
     <tbody>
         @if (DataSource.Any())
         {
+            var rowNumber = 0;
             foreach (var item in DataSource)
             {
+                rowNumber++;
+                var rowLabel = $"Row {rowNumber}";
                 <tr>
                     @foreach (var property in Properties)
                     {
+                        var fieldLabel = $"{GetFieldName(property)}, {rowLabel}";
                         if (IsEditableTable && ViewMode == ViewModeEnum.Edit)
                         {
                             var propType = property.PropertyType;
@@ -50,7 +54,7 @@
                                 <EditForm Model=property>
                                     @if (propType == typeof(DateTimeOffset))
                                     {
-                                        <InputDateComponent Value=@PropertyWrapperHelper.GetDateTimeOffsetWrapper(item!, property).Value
+                                        <InputDateComponent aria-label="@fieldLabel" Value=@PropertyWrapperHelper.GetDateTimeOffsetWrapper(item!, property).Value
                                                             ValueExpression=@(() => PropertyWrapperHelper.GetDateTimeOffsetWrapper(item!, property).Value)
                                                             ViewMode=@ViewMode
                                                             LimitToThisDateMonth=@(IsDateInputLimitedToDate? LimitDateInputsToThisDate : null)
@@ -63,7 +67,7 @@
                                     }
                                     else if (propType == typeof(DateTimeOffset?))
                                     {
-                                        <InputDateComponent Value=@PropertyWrapperHelper.GetDateTimeOffsetWrapperNullable(item!, property).Value
+                                        <InputDateComponent aria-label="@fieldLabel" Value=@PropertyWrapperHelper.GetDateTimeOffsetWrapperNullable(item!, property).Value
                                                             ValueExpression=@(() => PropertyWrapperHelper.GetDateTimeOffsetWrapperNullable(item!, property).Value)
                                                             ViewMode=@ViewMode
                                                             LimitToThisDateMonth=@(IsDateInputLimitedToDate? LimitDateInputsToThisDate : null)
@@ -76,17 +80,17 @@
                                     }
                                     else if (propType == typeof(string))
                                     {
-                                        <InputTextComponent @bind-Value=@PropertyWrapperHelper.GetStringWrapper(item!, property).Value
+                                        <InputTextComponent aria-label="@fieldLabel" @bind-Value=@PropertyWrapperHelper.GetStringWrapper(item!, property).Value
                                         ViewMode=@ViewMode />
                                     }
                                     else if (propType == typeof(bool))
                                     {
-                                        <InputCheckBoxComponent @bind-Value=@PropertyWrapperHelper.GetBoolWrapper(item!, property).Value
+                                        <InputCheckBoxComponent aria-label="@fieldLabel" @bind-Value=@PropertyWrapperHelper.GetBoolWrapper(item!, property).Value
                                         ViewMode=@ViewMode />
                                     }
                                     else if (propType == typeof(decimal))
                                     {
-                                        <InputNumberComponent Value=@PropertyWrapperHelper.GetDecimalWrapper(item!, property).Value
+                                        <InputNumberComponent aria-label="@fieldLabel" Value=@PropertyWrapperHelper.GetDecimalWrapper(item!, property).Value
                                                               ValueExpression=@(() => PropertyWrapperHelper.GetDecimalWrapper(item!, property).Value)
                                                               ViewMode=@ViewMode
                                                               ValueChanged=@(async (decimal newValue) =>
@@ -98,7 +102,7 @@
                                     }
                                     else if (propType == typeof(int))
                                     {
-                                        <InputNumberComponent Value=@PropertyWrapperHelper.GetIntWrapper(item!, property).Value
+                                        <InputNumberComponent aria-label="@fieldLabel" Value=@PropertyWrapperHelper.GetIntWrapper(item!, property).Value
                                                               ValueExpression=@(() => PropertyWrapperHelper.GetIntWrapper(item!, property).Value)
                                                               ViewMode=@ViewMode
                                                               ValueChanged=@(async (int newValue) =>
@@ -113,7 +117,7 @@
                                         var innerType = property.PropertyType.GetGenericArguments().First();
                                         if (DataForSelects.Any(x => x.PropertyType == innerType && x.PropertyName == property.Name))
                                         {
-                                            <InputMultiSelectComponent TItem="object"
+                                            <InputMultiSelectComponent AriaLabel="@fieldLabel" TItem="object"
                                                                        @bind-SelectedItems="PropertyWrapperHelper.GetListWrapper(item!, property).Value"
                                                                        Items="DataForSelects.First(x => x.PropertyType == innerType && x.PropertyName == property.Name).Options"
                                                                        ViewMode="@ViewMode" />
@@ -123,7 +127,7 @@
                                     {
                                         if (DataForSelects.Any(x => x.PropertyType == propType && x.PropertyName == property.Name))
                                         {
-                                            <InputSelectComponent @bind-SelectedItem=@(PropertyWrapperHelper.GetObjectWrapper(item!, property).Value)
+                                            <InputSelectComponent AriaLabel="@fieldLabel" @bind-SelectedItem=@(PropertyWrapperHelper.GetObjectWrapper(item!, property).Value)
                                                                   Items=@DataForSelects.First(x => x.PropertyType == propType && x.PropertyName == property.Name).Options
                                                                   ViewMode=@ViewMode />
                                         }
@@ -132,7 +136,7 @@
                                     {
                                         foreach (var enu in EnumsTypes.Where(e => e == propType))
                                         {
-                                        <AutoTableEnumSelect @bind-SelectedItem=@PropertyWrapperHelper.GetObjectWrapper(item!, property).Value
+                                        <AutoTableEnumSelect AriaLabel="@fieldLabel" @bind-SelectedItem=@PropertyWrapperHelper.GetObjectWrapper(item!, property).Value
                                                              EnumType=@enu
                                                              ViewMode=@ViewMode />
                                         }
@@ -155,15 +159,17 @@
                             {
                                 <td>
                                     <EditForm Model=propertyValue>
-                                        <InputCheckBoxComponent @bind-Value=@PropertyWrapperHelper.GetBoolWrapper(item!, property).Value />
+                                        <InputCheckBoxComponent aria-label="@fieldLabel" @bind-Value=@PropertyWrapperHelper.GetBoolWrapper(item!, property).Value />
                                     </EditForm>
                                 </td>
                             }
                             else if (property == Properties.FirstOrDefault() && OpenDetail.HasDelegate)
                             {
-                                <td @onclick=@(x => OpenDetail.InvokeAsync(item) )
+                                <td role="link" tabindex="0"
+                                    @onclick="() => OpenDetail.InvokeAsync(item)"
+                                    @onkeydown="@(e => e.Key == "Enter" ? OpenDetail.InvokeAsync(item) : Task.CompletedTask)"
                                     style="cursor:pointer; color: var(--primary);">
-                                    @ShowValue(item, property)
+                                    <span class="visually-hidden">Open details for </span>@ShowValue(item, property)
                                 </td>
                             }
                             else
@@ -179,7 +185,7 @@
                                              ButtonType=@ButtonTypeEnum.Delete
                                              IsVisible=@(ViewMode == ViewModeEnum.Edit ? true : false)
                                              NoDisplayName=true
-                                             Tooltip="Delete this row"/>
+                                             Tooltip="@($"Delete row {rowNumber}")"/>
                         </td>
                     }
                 </tr>

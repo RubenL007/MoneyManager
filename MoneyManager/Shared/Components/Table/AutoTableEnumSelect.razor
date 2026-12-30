@@ -2,6 +2,7 @@
 
 <select @onchange=@ChangeSelectedItem
         id=@Id
+        aria-label="@AriaLabel"
         disabled=@(ViewMode == ViewModeEnum.Edit ? false : true)>
 
     @if (IsNullableEnum)
@@ -18,6 +19,7 @@
 
 @code {
     #region Parameters
+    [Parameter] public string? AriaLabel { get; set; }
     [Parameter] public Type EnumType { get; set; } = default!;
 
     [Parameter] public object? SelectedItem { get; set; } = default!;

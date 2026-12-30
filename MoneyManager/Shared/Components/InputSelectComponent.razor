@@ -3,12 +3,13 @@
 
 @if (!string.IsNullOrWhiteSpace(DisplayName))
 {
-    <label>@DisplayName</label>
+    <label for="@Id">@DisplayName</label>
 }
 
 <select @bind="selectedId"
         @bind:after="ChangeSelectedItemAsync"
         id=@Id
+        aria-label="@AriaLabel"
         disabled=@(ViewMode != ViewModeEnum.Edit)>
     @if (SelectedItem is null)
     {
@@ -37,6 +38,8 @@
     #endregion
 
     #region Parameters
+    [Parameter] public string? AriaLabel { get; set; }
+
     [Parameter]
     public TValue? SelectedItem { get; set; }
 

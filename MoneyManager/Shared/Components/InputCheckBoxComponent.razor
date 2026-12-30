@@ -5,15 +5,15 @@
 {
     if (!string.IsNullOrWhiteSpace(DisplayName))
     {
-        <div class="row">
+        <div class="row gx-0">
             <div class="col">
-                <label>@DisplayName</label>
+                <label for="@Id">@DisplayName</label>
             </div>
         </div>
     }
-    <div class="row">
+    <div class="row gx-0">
         <div class="col">
-            <input @bind=@CurrentValue
+            <input id="@Id" @attributes="AdditionalAttributes" @bind=@CurrentValue
                    type="checkbox"
                    disabled=@(ViewMode == ViewModeEnum.Edit ? false : true)>
         </div>
@@ -23,20 +23,22 @@ else
 {
     <div class="row d-flex align-items-center">
         <div class="col-auto pe-0">
-            <input @bind=@CurrentValue
+            <input id="@Id" @attributes="AdditionalAttributes" @bind=@CurrentValue
                    type="checkbox"
                    disabled=@(ViewMode == ViewModeEnum.Edit ? false : true)>
         </div>
         @if (!string.IsNullOrWhiteSpace(DisplayName))
         {
             <div class="col">
-                <label>@DisplayName</label>
+                <label for="@Id">@DisplayName</label>
             </div>
         }
     </div>
 }
 
 @code {
+    private readonly string Id = Guid.NewGuid().ToString();
+
     [Parameter]
     public ViewModeEnum ViewMode { get; set; } = ViewModeEnum.View;
 

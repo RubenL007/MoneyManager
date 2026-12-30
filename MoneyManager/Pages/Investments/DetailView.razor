@@ -64,53 +64,53 @@
         </div>
         <div class="row">
             <div class="col">
-                <label>Transactions Made</label>
-                <input value=@Investment.Transactions.Count.ToString()
+                <label for="summary-transactions-made">Transactions Made</label>
+                <input id="summary-transactions-made" value=@Investment.Transactions.Count.ToString()
                        type="text"
                        disabled=@true>
             </div>
             <div class="col">
-                <label>Total Tax Paid</label>
-                <input value=@Investment.TotalTaxPayed.ToString()
+                <label for="summary-total-tax-paid">Total Tax Paid</label>
+                <input id="summary-total-tax-paid" value=@Investment.TotalTaxPayed.ToString()
                        type="text"
                        disabled=@true>
             </div>
         </div>
         <div class="row">
             <div class="col">
-                <label>Current Balance</label>
-                <input value=@Investment.CurrentBalance.ToString()
+                <label for="summary-current-balance">Current Balance</label>
+                <input id="summary-current-balance" value=@Investment.CurrentBalance.ToString()
                        type="text"
                        disabled=@true>
             </div>
             <div class="col">
-                <label>Total Invested</label>
-                <input value=@Investment.TotalInvested.ToString()
+                <label for="summary-total-invested">Total Invested</label>
+                <input id="summary-total-invested" value=@Investment.TotalInvested.ToString()
                        type="text"
                        disabled=@true>
             </div>
             <div class="col">
-                <label>Total Sold</label>
-                <input value=@Investment.TotalSold.ToString()
+                <label for="summary-total-sold">Total Sold</label>
+                <input id="summary-total-sold" value=@Investment.TotalSold.ToString()
                        type="text"
                        disabled=@true>
             </div>
             <div class="row">
                 <div class="col">
-                    <label>Current Units Balance</label>
-                    <input value=@Investment.CurrentUnitsBalance.ToString()
+                    <label for="summary-current-units-balance">Current Units Balance</label>
+                    <input id="summary-current-units-balance" value=@Investment.CurrentUnitsBalance.ToString()
                            type="text"
                            disabled=@true>
                 </div>
                 <div class="col">
-                    <label>Total Units Bought</label>
-                    <input value=@Investment.TotalUnitsBought.ToString()
+                    <label for="summary-total-units-bought">Total Units Bought</label>
+                    <input id="summary-total-units-bought" value=@Investment.TotalUnitsBought.ToString()
                            type="text"
                            disabled=@true>
                 </div>
                 <div class="col">
-                    <label>Total Units Sold</label>
-                    <input value=@Investment.TotalUnitsSold.ToString()
+                    <label for="summary-total-units-sold">Total Units Sold</label>
+                    <input id="summary-total-units-sold" value=@Investment.TotalUnitsSold.ToString()
                            type="text"
                            disabled=@true>
                 </div>

@@ -4,15 +4,17 @@
 
 @if (!string.IsNullOrWhiteSpace(DisplayName))
 {
-    <label>@DisplayName</label>
+    <label for="@Id">@DisplayName</label>
 }
 
-<input @bind=@CurrentValue
+<input id="@Id" @attributes="AdditionalAttributes" @bind=@CurrentValue
        type="number" step="@(typeof(TValue) == typeof(decimal) ? "any" : "1")"
        disabled=@(ViewMode == ViewModeEnum.Edit ? false : true)>
 
 
 @code {
+    private readonly string Id = Guid.NewGuid().ToString();
+
     [Parameter]
     public ViewModeEnum ViewMode { get; set; } = ViewModeEnum.View;
 }

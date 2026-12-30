@@ -8,6 +8,8 @@
 
     .multiselect-dropdown .dropdown-header {
         display: flex;
+        width: calc(100% - 8px);
+        background: transparent;
         justify-content: space-between;
         align-items: center;
     }
@@ -30,6 +32,7 @@
         display: flex;
         align-items: center;
         gap: 0.4rem;
+        margin: 0;
         cursor: pointer;
     }
 

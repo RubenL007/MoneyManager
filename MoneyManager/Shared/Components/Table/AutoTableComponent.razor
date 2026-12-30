@@ -110,10 +110,6 @@
                                     }
                                     else if (typeof(System.Collections.IEnumerable).IsAssignableFrom(propType) && propType != typeof(string) && propType.IsGenericType)
                                     {
-                                        @foreach (var item in DataForSelects)
-                                        {
-                                            <span>A: @item.PropertyName</span>
-                                        }
                                         var innerType = property.PropertyType.GetGenericArguments().First();
                                         if (DataForSelects.Any(x => x.PropertyType == innerType && x.PropertyName == property.Name))
                                         {

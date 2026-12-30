@@ -161,7 +161,9 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 **Regressão do 18.1.** Passaram 21 verificações no renderizador Blazor com contas, categorias e objetos da tabela. No navegador, mudar de conta com rato e teclado, guardar e reabrir. Adicionar uma categoria à folha e confirmar que o seletor fica vazio e permite escolher a seguinte.
 
-**Pendente.** A [tabela dinâmica](../MoneyManager/Shared/Components/Table/AutoTableComponent.razor) usa células clicáveis e ainda apresenta texto de diagnóstico no ramo das listas. A vista de saldos não recalcula as séries por conta ao adicionar um saldo e só as limpa se ainda existirem saldos.
+**18.2 — Implementado, em revisão.** Removido o texto de diagnóstico das listas na [tabela dinâmica](../MoneyManager/Shared/Components/Table/AutoTableComponent.razor). No renderizador Blazor, editar uma linha com uma lista e confirmar que o seletor e o valor selecionado continuam visíveis sem o prefixo `A:` nem os nomes técnicos das opções.
+
+**Pendente.** A tabela dinâmica usa células clicáveis. A vista de saldos não recalcula as séries por conta ao adicionar um saldo e só as limpa se ainda existirem saldos.
 
 **Aceitação.** Testar rato, teclado e ecrã estreito. Confirmar que mudar e limpar uma seleção atualiza o modelo uma vez. Dar nome acessível aos botões de ícone, associar rótulos aos campos e indicar carregamento, sucesso e erro. Confirmar eliminações persistentes e avisar antes de abandonar edições. Comparar gráfico e tabela após criar, editar e apagar o último saldo.
 

@@ -12,20 +12,10 @@ namespace MoneyManager.Shared.UserAuthentication
             this._authenticationStateAsync = authenticationStateAsync;
         }
 
-        public string GetCurrentUserId()
+        public async Task<string> GetCurrentUserIdAsync(CancellationToken cancellationToken = default)
         {
-            var state = _authenticationStateAsync.GetAuthenticationStateAsync();
-            if (!state.IsCompleted)
-            {
-                throw new UnauthorizedAccessException("Authentication state is not available.");
-            }
-
-            return RequireUserId(state.GetAwaiter().GetResult().User);
-        }
-
-        public async Task<string> GetCurrentUserIdAsync()
-        {
-            var state = await _authenticationStateAsync.GetAuthenticationStateAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+            var state = await _authenticationStateAsync.GetAuthenticationStateAsync().WaitAsync(cancellationToken);
             return RequireUserId(state.User);
         }
 

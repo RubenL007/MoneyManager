@@ -2,9 +2,16 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject IAccount accountService
 @inject NavigationManager navigationManager
+
+@if (Loading)
+{
+    <p role="status">Loading...</p>
+    return;
+}
 
 @if (loadError is not null)
 {
@@ -12,10 +19,11 @@
     return;
 }
 
+<fieldset disabled="@Saving">
 <DefaultHeaderComponent Title="Accounts"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
-                        SaveOnClick=@(x => UpdateAccounts())>
+                        SaveOnClick=@(x => RunWriteAsync(UpdateAccounts))>
     <ExtraRightContent>
         <AutoExportButton Data=@Accounts />
     </ExtraRightContent>
@@ -26,7 +34,7 @@
                     FieldError="@((item, field) => field == nameof(AccountModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
-                    DeleteRowMethod=@(row => DeleteAccount(row)) 
+                    DeleteRowMethod=@(row => RunWriteAsync(() => DeleteAccount(row)))
                     PropertiesNotShown=@(new () {
                         typeof(AccountModel).GetProperty(nameof(AccountModel.Value))
                     }) >
@@ -41,13 +49,15 @@
                     }
                 </div>
                 <div class="col">
-                    <ButtonComponent OnClick=@(x=> CreateAccount())
+                    <ButtonComponent OnClick=@(x=> RunWriteAsync(CreateAccount))
                                      ButtonType=@ButtonTypeEnum.Add />
                 </div>
             </div>
         </EditForm>
     </FooterTools>
 </AutoTableComponent>
+
+</fieldset>
 
 @code {
     private string? loadError;
@@ -60,22 +70,16 @@
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
-    #region Task OnInitializedAsync()
-    protected override async Task OnInitializedAsync()
-    {
-        await SearchAccounts();
-        await base.OnInitializedAsync();
-    }
+    #region Task LoadAsync()
+    protected override Task LoadAsync() => SearchAccounts();
     #endregion
 
     #region Task SearchAccounts()
     private async Task SearchAccounts()
     {
-        if (!Notifications.TryRead(await accountService.SearchAccountsAsync(), out var accounts, out loadError)) return;
+        if (!Notifications.TryRead(await ReadAsync(accountService.SearchAccountsAsync), out var accounts, out loadError)) return;
         Accounts = accounts;
         originals.Reset(Accounts);
-        StateHasChanged();
-        await Task.CompletedTask;
     }
     #endregion
 
@@ -85,11 +89,10 @@
         showNameError = EntryValidation.Name(Account.Name) is not null;
         if (!showNameError)
         {
-            if (!Notifications.ShowResponse(accountService.CreateAccount(Account))) return;
+            if (!Notifications.ShowResponse(await accountService.CreateAccountAsync(Account))) return;
             Account = new();
             await SearchAccounts();
         }
-        await Task.CompletedTask;
     }
     #endregion
 
@@ -99,21 +102,19 @@
         if (Accounts.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var account in Accounts.Where(originals.HasChanges))
         {
-            if (!Notifications.ShowResponse(accountService.UpdateAccount(account))) return;
+            if (!Notifications.ShowResponse(await accountService.UpdateAccountAsync(account))) return;
             originals.Capture(account);
         }
         await SearchAccounts();
         ViewMode = ViewModeEnum.View;
-        await Task.CompletedTask;
     }
     #endregion
 
     #region Task DeleteAccount(AccountModel account)
     private async Task DeleteAccount(AccountModel account)
     {
-        if (!Notifications.ShowResponse(accountService.DeleteAccount(account.Id))) return;
+        if (!Notifications.ShowResponse(await accountService.DeleteAccountAsync(account.Id))) return;
         await SearchAccounts();
-        await Task.CompletedTask;
     }
     #endregion
 }

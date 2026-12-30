@@ -39,10 +39,8 @@ public sealed class DemoSession(
         ready = true;
     }
 
-    public string GetCurrentUserId() => ResolveOwner(authentication.GetCurrentUserId());
-
-    public async Task<string> GetCurrentUserIdAsync() =>
-        ResolveOwner(await authentication.GetCurrentUserIdAsync());
+    public async Task<string> GetCurrentUserIdAsync(CancellationToken cancellationToken = default) =>
+        ResolveOwner(await authentication.GetCurrentUserIdAsync(cancellationToken));
 
     private string ResolveOwner(string owner)
     {

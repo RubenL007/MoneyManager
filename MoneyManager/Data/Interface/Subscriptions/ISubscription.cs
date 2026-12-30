@@ -5,11 +5,11 @@ namespace MoneyManager.Data.Interface.Subscriptions
 {
     public interface ISubscription
     {
-        ResponseData CreateSubscription(SubscriptionModel Subscription);
-        ResponseData UpdateSubscription(SubscriptionModel Subscription);
-        ResponseData<SubscriptionModel> GetSubscription(Guid id);
+        Task<ResponseData> CreateSubscriptionAsync(SubscriptionModel Subscription, CancellationToken cancellationToken = default);
+        Task<ResponseData> UpdateSubscriptionAsync(SubscriptionModel Subscription, CancellationToken cancellationToken = default);
+        Task<ResponseData<SubscriptionModel>> GetSubscriptionAsync(Guid id, CancellationToken cancellationToken = default);
         Task<ResponseData<List<SubscriptionModel>>> SearchSubscriptionsAsync(CancellationToken cancellationToken = default);
-        ResponseData DeleteSubscription(Guid id);
+        Task<ResponseData> DeleteSubscriptionAsync(Guid id, CancellationToken cancellationToken = default);
 
     }
 }

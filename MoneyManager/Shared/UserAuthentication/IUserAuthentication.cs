@@ -2,7 +2,6 @@
 {
     public interface IUserAuthentication
     {
-        string GetCurrentUserId();
-        Task<string> GetCurrentUserIdAsync();
+        Task<string> GetCurrentUserIdAsync(CancellationToken cancellationToken = default);
     }
 }

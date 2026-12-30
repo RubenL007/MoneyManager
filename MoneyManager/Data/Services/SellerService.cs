@@ -20,41 +20,41 @@ namespace MoneyManager.Data.Services
             _userAuthentication = userAuthentication;
         }
 
-        #region CreateSeller(SellerModel seller)
-        public ResponseData CreateSeller(SellerModel seller) =>
-            _operations.Run<ResponseData>(() =>
+        #region CreateSellerAsync
+        public Task<ResponseData> CreateSellerAsync(SellerModel seller, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 if (EntryValidation.Name(seller.Name) is { } error) return ResponseData.Failure(error);
 
                 seller.UserId = userId;
-                _sellersCollection.InsertOne(seller);
+                await _sellersCollection.InsertOneAsync(seller, cancellationToken: cancellationToken);
                 return new ResponseData();
             });
         #endregion
 
-        #region UpdateSeller(SellerModel seller)
-        public ResponseData UpdateSeller(SellerModel seller) =>
-            _operations.Run<ResponseData>(() =>
+        #region UpdateSellerAsync
+        public Task<ResponseData> UpdateSellerAsync(SellerModel seller, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 if (EntryValidation.Name(seller.Name) is { } error) return ResponseData.Failure(error);
 
                 seller.UserId = userId;
-                var result = _sellersCollection.ReplaceOne(
-                    item => item.UserId == userId && item.Id == seller.Id, seller);
+                var result = await _sellersCollection.ReplaceOneAsync(
+                    item => item.UserId == userId && item.Id == seller.Id, seller, cancellationToken: cancellationToken);
                 return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Seller not found.");
             });
         #endregion
 
-        #region SellerModel GetSeller(Guid id)
-        public ResponseData<SellerModel> GetSeller(Guid id) =>
-            _operations.Run<ResponseData<SellerModel>>(() =>
+        #region GetSellerAsync
+        public Task<ResponseData<SellerModel>> GetSellerAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<SellerModel>>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
 
-                var item = _sellersCollection.Find(s => s.UserId == userId
-                                               && s.Id == id).FirstOrDefault();
+                var item = await _sellersCollection.Find(s => s.UserId == userId
+                                               && s.Id == id).FirstOrDefaultAsync(cancellationToken);
                 return ResponseData<SellerModel>.Required(item, "Seller not found.");
             });
         #endregion
@@ -62,17 +62,17 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData<List<SellerModel>>> SearchSellersAsync(CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData<List<SellerModel>>>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var data = await _sellersCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
                 return new ResponseData<List<SellerModel>> { Data = data };
             });
 
-        #region DeleteSeller(Guid id)
-        public ResponseData DeleteSeller(Guid id) =>
-            _operations.Run<ResponseData>(() =>
+        #region DeleteSellerAsync
+        public Task<ResponseData> DeleteSellerAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
-                var result = _sellersCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
+                var result = await _sellersCollection.DeleteOneAsync(item => item.UserId == userId && item.Id == id, cancellationToken: cancellationToken);
                 return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Seller not found.");
             });
         #endregion

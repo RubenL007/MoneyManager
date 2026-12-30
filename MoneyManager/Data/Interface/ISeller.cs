@@ -5,10 +5,10 @@ namespace MoneyManager.Data.Interface
 {
     public interface ISeller
     {
-        ResponseData CreateSeller(SellerModel seller);
-        ResponseData UpdateSeller(SellerModel seller);
-        ResponseData<SellerModel> GetSeller(Guid id);
+        Task<ResponseData> CreateSellerAsync(SellerModel seller, CancellationToken cancellationToken = default);
+        Task<ResponseData> UpdateSellerAsync(SellerModel seller, CancellationToken cancellationToken = default);
+        Task<ResponseData<SellerModel>> GetSellerAsync(Guid id, CancellationToken cancellationToken = default);
         Task<ResponseData<List<SellerModel>>> SearchSellersAsync(CancellationToken cancellationToken = default);
-        ResponseData DeleteSeller(Guid id);
+        Task<ResponseData> DeleteSellerAsync(Guid id, CancellationToken cancellationToken = default);
     }
 }

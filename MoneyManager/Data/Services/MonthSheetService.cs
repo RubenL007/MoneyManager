@@ -62,7 +62,7 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData> CreateMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 if (sheet.HasInvalidDates()) return ResponseData.Failure("Check the dates of earnings and expenses.");
                 if (await HasLegacySheetAsync(userId, sheet, cancellationToken)) return ResponseData.Failure("A sheet already exists for this month.");
                 await EnsurePeriodIndexAsync(cancellationToken);
@@ -95,7 +95,7 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData> UpdateMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 if (sheet.HasInvalidDates()) return ResponseData.Failure("Check the dates of earnings and expenses.");
                 await EnsurePeriodIndexAsync(cancellationToken);
                 if (sheet.Revision is null && await HasLegacySheetAsync(userId, sheet, cancellationToken)) return ResponseData.Failure("A sheet already exists for this month.");
@@ -115,7 +115,7 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData<MonthSheetModel>> GetMonthSheetAsync(Guid id, CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData<MonthSheetModel>>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var item = await _monthsCollection.Find(m => m.UserId == userId && m.Id == id)
                     .FirstOrDefaultAsync(cancellationToken);
                 return ResponseData<MonthSheetModel>.Required(item, "Month sheet not found.");
@@ -124,7 +124,7 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData<List<MonthSheetModel>>> SearchMonthSheetsAsync(CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData<List<MonthSheetModel>>>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var data = await _monthsCollection.Find(m => m.UserId == userId).ToListAsync(cancellationToken);
                 return new ResponseData<List<MonthSheetModel>> { Data = data };
             });
@@ -132,7 +132,7 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData> DeleteMonthSheetAsync(MonthSheetModel sheet, CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var result = await _monthsCollection.DeleteOneAsync(
                     m => m.UserId == userId && m.Id == sheet.Id && m.Revision == sheet.Revision, cancellationToken);
                 return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("The sheet was changed or deleted. Reload to see the current list.");

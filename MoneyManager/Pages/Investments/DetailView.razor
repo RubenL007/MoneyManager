@@ -6,10 +6,17 @@
 @using MoneyManager.Data.Models.Investment
 @using MoneyManager.Data.Models.Investments
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject IInvestment investmentService
 @inject IAccount accountService
 @inject NavigationManager navigationManager
+
+@if (Loading)
+{
+    <p role="status">Loading...</p>
+    return;
+}
 
 @if (Investment is null)
 {
@@ -18,11 +25,12 @@
     return;
 }
 
+<fieldset disabled="@Saving">
 <DefaultHeaderComponent Title="@Investment.Name"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
-                        SaveOnClick=@(x => UpdateInvestment())
-                        DeleteOnClick=@(x => DeleteInvestment())>
+                        SaveOnClick=@(x => RunWriteAsync(UpdateInvestment))
+                        DeleteOnClick=@(x => RunWriteAsync(DeleteInvestment))>
 </DefaultHeaderComponent>
 
 <CardComponent>
@@ -124,6 +132,8 @@
                                         }) >
 </AutoTableComponent>
 
+</fieldset>
+
 @code {
     #region Parameters
     [Parameter] public Guid InvestmentId { get; set; }
@@ -139,21 +149,21 @@
 
     public static string GetUri(Guid investmentId) => $"/Investments/{investmentId}";
 
-    protected override Task OnParametersSetAsync() =>
-        Investment?.Id == InvestmentId ? Task.CompletedTask : GetDataAsync(InvestmentId);
+    protected override Guid? RecordId => InvestmentId;
+    protected override Task LoadAsync() => GetDataAsync(InvestmentId);
 
     #region Investment
     private async Task GetDataAsync(Guid investmentId)
     {
         ViewMode = ViewModeEnum.View;
-        if (!Notifications.TryRead(investmentService.GetInvestment(investmentId), out var investment, out loadError))
+        if (!Notifications.TryRead(await ReadAsync(token => investmentService.GetInvestmentAsync(investmentId, token)), out var investment, out loadError))
         {
             Investment = null;
             return;
         }
         Investment = investment;
         original.Capture(Investment);
-        if (!Notifications.TryRead(await accountService.SearchAccountsAsync(), out var accounts, out loadError))
+        if (!Notifications.TryRead(await ReadAsync(accountService.SearchAccountsAsync), out var accounts, out loadError))
         {
             Investment = null;
             return;
@@ -165,8 +175,12 @@
     private async Task UpdateInvestment()
     {
         if (Investment is null || EntryValidation.Name(Investment.Name) is not null) return;
-        if (original.HasChanges(Investment) &&
-            !Notifications.ShowResponse(investmentService.UpdateInvestment(Investment))) return;
+        if (original.HasChanges(Investment))
+        {
+            var token = ReadToken;
+            var response = await investmentService.UpdateInvestmentAsync(Investment);
+            if (token.IsCancellationRequested || !Notifications.ShowResponse(response)) return;
+        }
         await GetDataAsync(Investment.Id);
     }
     #endregion
@@ -175,9 +189,10 @@
     private async Task DeleteInvestment()
     {
         if (Investment is null) return;
-        if (!Notifications.ShowResponse(investmentService.DeleteInvestment(Investment.Id))) return;
+        var token = ReadToken;
+        var response = await investmentService.DeleteInvestmentAsync(Investment.Id);
+        if (token.IsCancellationRequested || !Notifications.ShowResponse(response)) return;
         navigationManager.NavigateTo("/Investments");
-        await Task.CompletedTask;
     }
     #endregion
     #endregion

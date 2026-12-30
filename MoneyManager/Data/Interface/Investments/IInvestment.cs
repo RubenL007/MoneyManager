@@ -5,10 +5,10 @@ namespace MoneyManager.Data.Interface.Investments
 {
     public interface IInvestment
     {
-        ResponseData CreateInvestment(InvestmentModel investment);
-        ResponseData UpdateInvestment(InvestmentModel investment);
-        ResponseData<InvestmentModel> GetInvestment(Guid id);
-        ResponseData<List<InvestmentModel>> SearchInvestments();
-        ResponseData DeleteInvestment(Guid id);
+        Task<ResponseData> CreateInvestmentAsync(InvestmentModel investment, CancellationToken cancellationToken = default);
+        Task<ResponseData> UpdateInvestmentAsync(InvestmentModel investment, CancellationToken cancellationToken = default);
+        Task<ResponseData<InvestmentModel>> GetInvestmentAsync(Guid id, CancellationToken cancellationToken = default);
+        Task<ResponseData<List<InvestmentModel>>> SearchInvestmentsAsync(CancellationToken cancellationToken = default);
+        Task<ResponseData> DeleteInvestmentAsync(Guid id, CancellationToken cancellationToken = default);
     }
 }

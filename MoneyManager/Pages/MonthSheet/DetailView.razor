@@ -3,6 +3,7 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject IMonthSheet monthSheetService
 @inject ICategory categoryService
@@ -23,12 +24,12 @@
     return;
 }
 
-<fieldset disabled="@busy">
+<fieldset disabled="@Saving">
 <CardComponent>
     <DefaultHeaderComponent Title=@MonthSheet.Date.ToString("Y")
                             EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
-                            SaveOnClick=@(x => SaveChangesAsync(delete: false))
-                            DeleteOnClick=@(x => SaveChangesAsync(delete: true))
+                            SaveOnClick=@(x => RunWriteAsync(() => SaveChangesAsync(delete: false)))
+                            DeleteOnClick=@(x => RunWriteAsync(() => SaveChangesAsync(delete: true)))
                             ViewMode=@ViewMode>
         <ExtraRightContent>
             <AutoExportButton Data=@(new List<MonthSheetModel> { MonthSheet } ) />
@@ -213,21 +214,26 @@ else
 
     private readonly EditSnapshot<MonthSheetModel> original = new(item => item.Id);
     private bool loaded;
-    private bool busy;
     private string? message;
 
-    protected override async Task OnInitializedAsync()
+    protected override Guid? RecordId => MonthSheetId;
+
+    protected override async Task LoadAsync()
     {
-        if (!Notifications.TryRead(await monthSheetService.GetMonthSheetAsync(MonthSheetId), out var monthSheet, out message)) return;
+        loaded = false;
+        message = null;
+        NewCategory = new();
+        ViewMode = ViewModeEnum.View;
+        if (!Notifications.TryRead(await ReadAsync(token => monthSheetService.GetMonthSheetAsync(MonthSheetId, token)), out var monthSheet, out message)) return;
         MonthSheet = monthSheet;
-        if (!Notifications.TryRead(await categoryService.SearchCategoriesAsync(), out var categories, out message)) return;
+        if (!Notifications.TryRead(await ReadAsync(categoryService.SearchCategoriesAsync), out var categories, out message)) return;
         Categories = categories;
-        if (!Notifications.TryRead(await sellerService.SearchSellersAsync(), out var sellers, out message)) return;
+        if (!Notifications.TryRead(await ReadAsync(sellerService.SearchSellersAsync), out var sellers, out message)) return;
         Sellers = sellers;
-        if (!Notifications.TryRead(await accountService.SearchAccountsAsync(), out var accounts, out message)) return;
+        if (!Notifications.TryRead(await ReadAsync(accountService.SearchAccountsAsync), out var accounts, out message)) return;
         Accounts = accounts;
         original.Capture(MonthSheet);
-        await FillDonutChartData();
+        FillDonutChartData();
         loaded = true;
     }
 
@@ -240,14 +246,12 @@ else
                 Name = categoryToAdd.Name,
             };
         MonthSheet.Categories.Add(categoryParsed);
-        StateHasChanged();
         NewCategory = new();
     }
     #endregion
 
     private async Task SaveChangesAsync(bool delete)
     {
-        if (busy) return;
         if (!delete && MonthSheet.HasInvalidDates())
         {
             message = "Check the dates of earnings and expenses before saving.";
@@ -259,47 +263,39 @@ else
             ViewMode = ViewModeEnum.View;
             return;
         }
-        busy = true;
-        try
-        {
-            var response = delete
-                ? await monthSheetService.DeleteMonthSheetAsync(MonthSheet)
-                : await monthSheetService.UpdateMonthSheetAsync(MonthSheet);
-            if (!Notifications.ShowResponse(response)) return;
+        var token = ReadToken;
+        var response = delete
+            ? await monthSheetService.DeleteMonthSheetAsync(MonthSheet)
+            : await monthSheetService.UpdateMonthSheetAsync(MonthSheet);
+        if (token.IsCancellationRequested || !Notifications.ShowResponse(response)) return;
 
-            if (delete)
-            {
-                navigationManager.NavigateTo("/Monthsheets");
-                return;
-            }
-
-            original.Capture(MonthSheet);
-            await FillDonutChartData();
-            ViewMode = ViewModeEnum.View;
-        }
-        finally
+        if (delete)
         {
-            busy = false;
+            navigationManager.NavigateTo("/Monthsheets");
+            return;
         }
+
+        original.Capture(MonthSheet);
+        FillDonutChartData();
+        ViewMode = ViewModeEnum.View;
     }
 
     #region AddNewExpense()
     public void AddNewExpense(CategoryModel cat)
     {
         cat.Expenses.Add(new() { BuyDate = MonthSheet.DefaultMovementDate(DateTimeOffset.Now) });
-        StateHasChanged();
     }
     #endregion
 
     #region Fill Charts
-    private async Task FillDonutChartData()
+    private void FillDonutChartData()
     {
-        await FillEarnedData();
-        await FillSpentData();
+        FillEarnedData();
+        FillSpentData();
     }
 
-    #region Task FillEarnedData()
-    private async Task FillEarnedData()
+    #region FillEarnedData()
+    private void FillEarnedData()
     {
         if (MonthSheet.Earned > MonthSheet.EstimatedEarned)
         {
@@ -337,12 +333,11 @@ else
                  }
             };
         }
-        await Task.CompletedTask;
     }
     #endregion
 
-    #region Task FillSpentData()
-    private async Task FillSpentData()
+    #region FillSpentData()
+    private void FillSpentData()
     {
         if (MonthSheet.TotalSpent > MonthSheet.EstimatedSpent)
         {
@@ -380,7 +375,6 @@ else
                  }
             };
         }
-        await Task.CompletedTask;
     }
     #endregion
     #endregion

@@ -20,41 +20,41 @@ namespace MoneyManager.Data.Services
             _userAuthentication = userAuthentication;
         }
 
-        #region CreateAccount(AccountModel account)
-        public ResponseData CreateAccount(AccountModel account) =>
-            _operations.Run<ResponseData>(() =>
+        #region CreateAccountAsync
+        public Task<ResponseData> CreateAccountAsync(AccountModel account, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 if (EntryValidation.Name(account.Name) is { } error) return ResponseData.Failure(error);
 
                 account.UserId = userId;
-                _accountsCollection.InsertOne(account);
+                await _accountsCollection.InsertOneAsync(account, cancellationToken: cancellationToken);
                 return new ResponseData();
             });
         #endregion
 
-        #region UpdateAccount(AccountModel account)
-        public ResponseData UpdateAccount(AccountModel account) =>
-            _operations.Run<ResponseData>(() =>
+        #region UpdateAccountAsync
+        public Task<ResponseData> UpdateAccountAsync(AccountModel account, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 if (EntryValidation.Name(account.Name) is { } error) return ResponseData.Failure(error);
 
                 account.UserId = userId;
-                var result = _accountsCollection.ReplaceOne(
-                    item => item.UserId == userId && item.Id == account.Id, account);
+                var result = await _accountsCollection.ReplaceOneAsync(
+                    item => item.UserId == userId && item.Id == account.Id, account, cancellationToken: cancellationToken);
                 return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Account not found.");
             });
         #endregion
 
-        #region AccountModel GetAccount(Guid id)
-        public ResponseData<AccountModel> GetAccount(Guid id) =>
-            _operations.Run<ResponseData<AccountModel>>(() =>
+        #region GetAccountAsync
+        public Task<ResponseData<AccountModel>> GetAccountAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<AccountModel>>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
 
-                var item = _accountsCollection.Find(a => a.UserId == userId
-                                                && a.Id == id).FirstOrDefault();
+                var item = await _accountsCollection.Find(a => a.UserId == userId
+                                                && a.Id == id).FirstOrDefaultAsync(cancellationToken);
                 return ResponseData<AccountModel>.Required(item, "Account not found.");
             });
         #endregion
@@ -62,17 +62,17 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData<List<AccountModel>>> SearchAccountsAsync(CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData<List<AccountModel>>>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var data = await _accountsCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
                 return new ResponseData<List<AccountModel>> { Data = data };
             });
 
-        #region DeleteAccount(Guid id)
-        public ResponseData DeleteAccount(Guid id) =>
-            _operations.Run<ResponseData>(() =>
+        #region DeleteAccountAsync
+        public Task<ResponseData> DeleteAccountAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
-                var result = _accountsCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
+                var result = await _accountsCollection.DeleteOneAsync(item => item.UserId == userId && item.Id == id, cancellationToken: cancellationToken);
                 return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Account not found.");
             });
         #endregion

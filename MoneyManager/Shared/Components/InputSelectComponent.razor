@@ -73,7 +73,7 @@
     #endregion
 
     #region ChangeSelectedItem()
-    private void ChangeSelectedItem()
+    private async Task ChangeSelectedItem()
     {
         if (!string.IsNullOrWhiteSpace(InternalSelectedItemID))
         {
@@ -82,10 +82,9 @@
             if (selectedItem != null)
             {
                 SelectedItem = selectedItem;
-                SelectedItemChanged.InvokeAsync(SelectedItem);
+                await SelectedItemChanged.InvokeAsync(SelectedItem);
             }
         }
-        base.OnParametersSet();
     }
     #endregion
 }

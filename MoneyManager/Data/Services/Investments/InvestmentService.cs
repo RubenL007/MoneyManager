@@ -20,62 +20,62 @@ namespace MoneyManager.Data.Services.Investments
             _userAuthentication = userAuthentication;
         }
 
-        #region CreateInvestment(InvestmentModel investment)
-        public ResponseData CreateInvestment(InvestmentModel investment) =>
-            _operations.Run<ResponseData>(() =>
+        #region CreateInvestmentAsync
+        public Task<ResponseData> CreateInvestmentAsync(InvestmentModel investment, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 if (EntryValidation.Name(investment.Name) is { } error) return ResponseData.Failure(error);
 
                 investment.UserId = userId;
-                _investmentsCollection.InsertOne(investment);
+                await _investmentsCollection.InsertOneAsync(investment, cancellationToken: cancellationToken);
                 return new ResponseData();
             });
         #endregion
 
-        #region UpdateInvestment(InvestmentModel investment)
-        public ResponseData UpdateInvestment(InvestmentModel investment) =>
-            _operations.Run<ResponseData>(() =>
+        #region UpdateInvestmentAsync
+        public Task<ResponseData> UpdateInvestmentAsync(InvestmentModel investment, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 if (EntryValidation.Name(investment.Name) is { } error) return ResponseData.Failure(error);
 
                 investment.UserId = userId;
-                var result = _investmentsCollection.ReplaceOne(
-                    item => item.UserId == userId && item.Id == investment.Id, investment);
+                var result = await _investmentsCollection.ReplaceOneAsync(
+                    item => item.UserId == userId && item.Id == investment.Id, investment, cancellationToken: cancellationToken);
                 return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Investment not found.");
             });
         #endregion
 
-        #region InvestmentModel? GetInvestment(Guid id)
-        public ResponseData<InvestmentModel> GetInvestment(Guid id) =>
-            _operations.Run<ResponseData<InvestmentModel>>(() =>
+        #region GetInvestmentAsync
+        public Task<ResponseData<InvestmentModel>> GetInvestmentAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<InvestmentModel>>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
 
-                var item = _investmentsCollection.Find(a => a.UserId == userId
-                                                     && a.Id == id).FirstOrDefault();
+                var item = await _investmentsCollection.Find(a => a.UserId == userId
+                                                     && a.Id == id).FirstOrDefaultAsync(cancellationToken);
                 return ResponseData<InvestmentModel>.Required(item, "Investment not found.");
             });
         #endregion
 
-        #region List<InvestmentModel> SearchInvestments()
-        public ResponseData<List<InvestmentModel>> SearchInvestments() =>
-            _operations.Run<ResponseData<List<InvestmentModel>>>(() =>
+        #region SearchInvestmentsAsync
+        public Task<ResponseData<List<InvestmentModel>>> SearchInvestmentsAsync(CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<List<InvestmentModel>>>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
 
-                var data = _investmentsCollection.Find(a => a.UserId == userId).ToList();
+                var data = await _investmentsCollection.Find(a => a.UserId == userId).ToListAsync(cancellationToken);
                 return new ResponseData<List<InvestmentModel>> { Data = data };
             });
         #endregion
 
-        #region DeleteInvestment(Guid id)
-        public ResponseData DeleteInvestment(Guid id) =>
-            _operations.Run<ResponseData>(() =>
+        #region DeleteInvestmentAsync
+        public Task<ResponseData> DeleteInvestmentAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
-                var result = _investmentsCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
+                var result = await _investmentsCollection.DeleteOneAsync(item => item.UserId == userId && item.Id == id, cancellationToken: cancellationToken);
                 return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Investment not found.");
             });
         #endregion

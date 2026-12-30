@@ -20,43 +20,43 @@ namespace MoneyManager.Data.Services.Subscriptions
             _userAuthentication = userAuthentication;
         }
 
-        #region CreateSubscription(SubscriptionModel subscription)
-        public ResponseData CreateSubscription(SubscriptionModel subscription) =>
-            _operations.Run<ResponseData>(() =>
+        #region CreateSubscriptionAsync
+        public Task<ResponseData> CreateSubscriptionAsync(SubscriptionModel subscription, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var validation = EntryValidation.ValidateSubscription(subscription);
                 if (!validation.Success) return validation;
 
                 subscription.UserId = userId;
-                _subscriptionsCollection.InsertOne(subscription);
+                await _subscriptionsCollection.InsertOneAsync(subscription, cancellationToken: cancellationToken);
                 return new ResponseData();
             });
         #endregion
 
-        #region UpdateSubscription(SubscriptionModel Subscription)
-        public ResponseData UpdateSubscription(SubscriptionModel subscription) =>
-            _operations.Run<ResponseData>(() =>
+        #region UpdateSubscriptionAsync
+        public Task<ResponseData> UpdateSubscriptionAsync(SubscriptionModel subscription, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var validation = EntryValidation.ValidateSubscription(subscription);
                 if (!validation.Success) return validation;
 
                 subscription.UserId = userId;
-                var result = _subscriptionsCollection.ReplaceOne(
-                    item => item.UserId == userId && item.Id == subscription.Id, subscription);
+                var result = await _subscriptionsCollection.ReplaceOneAsync(
+                    item => item.UserId == userId && item.Id == subscription.Id, subscription, cancellationToken: cancellationToken);
                 return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Subscription not found.");
             });
         #endregion
 
-        #region SubscriptionModel GetSubscription(Guid id)
-        public ResponseData<SubscriptionModel> GetSubscription(Guid id) =>
-            _operations.Run<ResponseData<SubscriptionModel>>(() =>
+        #region GetSubscriptionAsync
+        public Task<ResponseData<SubscriptionModel>> GetSubscriptionAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<SubscriptionModel>>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
 
-                var item = _subscriptionsCollection.Find(a => a.UserId == userId
-                                                       && a.Id == id).FirstOrDefault();
+                var item = await _subscriptionsCollection.Find(a => a.UserId == userId
+                                                       && a.Id == id).FirstOrDefaultAsync(cancellationToken);
                 return ResponseData<SubscriptionModel>.Required(item, "Subscription not found.");
             });
         #endregion
@@ -64,17 +64,17 @@ namespace MoneyManager.Data.Services.Subscriptions
         public Task<ResponseData<List<SubscriptionModel>>> SearchSubscriptionsAsync(CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData<List<SubscriptionModel>>>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var data = await _subscriptionsCollection.Find(item => item.UserId == userId).ToListAsync(cancellationToken);
                 return new ResponseData<List<SubscriptionModel>> { Data = data };
             });
 
-        #region DeleteSubscription(Guid id)
-        public ResponseData DeleteSubscription(Guid id) =>
-            _operations.Run<ResponseData>(() =>
+        #region DeleteSubscriptionAsync
+        public Task<ResponseData> DeleteSubscriptionAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
-                var result = _subscriptionsCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
+                var result = await _subscriptionsCollection.DeleteOneAsync(item => item.UserId == userId && item.Id == id, cancellationToken: cancellationToken);
                 return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Subscription not found.");
             });
         #endregion

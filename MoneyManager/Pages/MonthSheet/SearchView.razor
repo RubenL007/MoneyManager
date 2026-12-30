@@ -4,6 +4,7 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject IMonthSheet monthSheetService
 @inject NavigationManager navigationManager
@@ -36,7 +37,7 @@
                 <div class="col">
                     <ButtonComponent OnClick="@(() => AddNewMonthSheetAsync(new() { Date = NewMonthSheetDate }))"
                                      ButtonType=@ButtonTypeEnum.Add
-                                     ViewMode=@(busy || NewMonthSheetDate == default || MonthSheets.Any(x=>x.Date.Date.Month == NewMonthSheetDate.Month && x.Date.Date.Year == NewMonthSheetDate.Year) ? ViewModeEnum.View : ViewModeEnum.Edit) />
+                                     ViewMode=@(Loading || Saving || NewMonthSheetDate == default || MonthSheets.Any(x=>x.Date.Date.Month == NewMonthSheetDate.Month && x.Date.Date.Year == NewMonthSheetDate.Year) ? ViewModeEnum.View : ViewModeEnum.Edit) />
                 </div>
             </div>
         </EditForm>
@@ -71,17 +72,9 @@
     DateTimeOffset NewMonthSheetDate = DateTimeOffset.Now;
     #endregion
 
-    private bool busy = true;
-
-    protected override async Task OnInitializedAsync()
+    protected override async Task LoadAsync()
     {
-        await ReloadAsync();
-        busy = false;
-    }
-
-    private async Task ReloadAsync()
-    {
-        if (!Notifications.TryRead(await monthSheetService.SearchMonthSheetsAsync(), out var monthSheets, out loadError)) return;
+        if (!Notifications.TryRead(await ReadAsync(monthSheetService.SearchMonthSheetsAsync), out var monthSheets, out loadError)) return;
         MonthSheets = monthSheets;
     }
 
@@ -91,20 +84,12 @@
     private Task DeleteMonthSheet(MonthSheetModel sheet) =>
         ChangeAsync(() => monthSheetService.DeleteMonthSheetAsync(sheet));
 
-    private async Task ChangeAsync(Func<Task<ResponseData>> change)
-    {
-        if (busy) return;
-        busy = true;
-        try
+    private Task ChangeAsync(Func<Task<ResponseData>> change) =>
+        RunWriteAsync(async () =>
         {
             if (!Notifications.ShowResponse(await change())) return;
-            await ReloadAsync();
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
+            await LoadAsync();
+        });
 
     #region OpenDetail(MonthSheetModel month)
     private void OpenDetail(MonthSheetModel month)

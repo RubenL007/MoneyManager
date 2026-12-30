@@ -41,7 +41,7 @@ Para repetir os casos de calendário, usa uma subscrição fictícia de 2 € po
    - **Resultado.** Antes da correção, a edição da conta por A transferia-a para B. Após a correção, os testes de contas e folhas passaram. A configuração de A também manteve o proprietário após edição. Falta validar na interface com duas sessões reais de teste.
 3. **Recorrências corrigidas e validadas nos serviços.** Em MongoDB local, as seis folhas de dezembro de 2026 a abril de 2027 e de fevereiro de 2028 apresentaram as despesas, datas e totais esperados. Foram também verificadas a exclusão de renovações futuras e de intervalos iguais a zero e a reutilização da categoria. Consultar as [regras de calendário](DECISIONS.md).
 4. **Precisão monetária — implementada sem migração dos dados de teste.** Cálculos em `decimal` e gravação em BSON Decimal128. Ver [decisão e testes de persistência e exportação](DECISIONS.md).
-5. **Persistência e interface — fluxo mensal validado nos serviços.** A criação, consulta, atualização e eliminação de folhas, as pesquisas associadas e a criação de saldos usam operações assíncronas. Os testes de concorrência, isolamento e cancelamento passaram em MongoDB local. Validar visualmente os cenários acima. A conversão dos restantes fluxos síncronos é gradual. Ver [índice e controlo de versões](DECISIONS.md).
+5. **Persistência e interface — fluxo mensal validado nos serviços.** A criação, consulta, atualização e eliminação de folhas, as pesquisas associadas e a criação de saldos usam operações assíncronas. Os testes de concorrência, isolamento e cancelamento passaram em MongoDB local. Validar visualmente os cenários acima. A conversão dos restantes serviços está registada no ponto 17. Ver [índice e controlo de versões](DECISIONS.md).
 6. **Dependências e código obsoleto — revisão concluída.** Removidos `ClosedXML.Report`, `Newtonsoft.Json` e o modelo sem referências `UserAuthenticationModel`. As exportações usam diretamente `ClosedXML`. Mantiveram-se as referências de autenticação e criptografia que fixam versões superiores às transitivas.
    - **Validação.** Restauros limpos e compilações Debug e Release sem erros nem avisos no projeto. A auditoria NuGet não assinalou vulnerabilidades nas dependências diretas ou transitivas. O gráfico circular Radzen gerou HTML no servidor. A interação no navegador ficou por verificar.
    - **Regressão Excel.** Exportar duas vezes a mesma lista de contas fictícias sem sair da página. Reabrir ambos os livros e confirmar o cabeçalho na primeira linha e a primeira conta na segunda. O teste passou, tal como a [verificação dos montantes na folha mensal](DECISIONS.md). O separador genérico passou de `Weather Forecast` para `Money Manager`.
@@ -141,15 +141,19 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 #### 16. Automatizar as verificações da solução
 
+**Adiado por decisão do utilizador.** Retomar pela compilação e auditoria de dependências no GitHub Actions. Avaliar depois os testes de regressão e a proteção da branch.
+
 **Repositório.** Não há fluxos de GitHub Actions versionados. Os ensaios desta auditoria foram temporários. O projeto não tem um projeto de testes por [decisão anterior](DECISIONS.md).
 
 **Aceitação.** Em cada alteração proposta, usar o [SDK definido](../global.json), restaurar, compilar Debug e Release com avisos tratados como erros e auditar dependências transitivas. Tornar repetíveis os ensaios dos pontos 11 a 15 com dados sintéticos e MongoDB isolado, sem segredos de produção. Verificar que uma falha impede a aprovação automática e que os logs não contêm dados privados.
 
 #### 17. Concluir o acesso assíncrono e propagar cancelamento
 
-**Código.** Nos oito serviços de dados há 27 métodos públicos síncronos e 11 assíncronos. O caminho síncrono de autenticação recusa um estado ainda pendente. As vistas Razor incluem 31 usos de `Task.CompletedTask`. O serviço de folhas aceita cancelamento, mas as páginas não o propagam.
+**Implementado, em revisão.** Os 38 métodos dos oito serviços são assíncronos e aceitam cancelamento. A autenticação aguarda a identidade antes de aceder aos dados, incluindo na demonstração. As nove páginas usam [DataPage](../MoneyManager/Shared/DataPage.cs) para cancelar leituras ao mudar de registo ou sair e impedir gravações simultâneas na mesma página. O cancelamento da navegação não interrompe escritas já iniciadas. A seleção aguarda o callback e os cálculos locais dos gráficos são síncronos.
 
-**Aceitação.** Converter por fluxo, desde o evento até ao driver. Começar por configuração, saldos e investimentos. Aguardar os callbacks e cancelar leituras obsoletas ao navegar. Simular latência, autenticação pendente, navegação rápida e duplo clique. Confirmar que não há bloqueios, respostas antigas a substituir dados recentes ou gravações repetidas.
+**Regressão local.** Debug e Release sem avisos. Passaram 98 verificações temporárias com dados fictícios, MongoDB local e simulações de autenticação e latência. Confirmados a espera e o cancelamento durante o login, a recusa de acesso anónimo, o descarte de respostas antigas e a prevenção de uma gravação simultânea. O compilador do programa temporário emitiu CS1701 na referência do driver.
+
+**Validar no navegador.** Com latência em ambiente de teste, alternar rapidamente entre dois investimentos e entre duas folhas. Confirmar que ficam visíveis os dados do último registo e que sair durante uma leitura não gera aviso. Clicar duas vezes em Guardar enquanto a primeira operação está pendente, confirmar uma única escrita por registo alterado e verificar que é possível repetir após uma falha. Repetir com a sessão de demonstração.
 
 #### 18. Corrigir estados da interface, seleção e acessibilidade
 

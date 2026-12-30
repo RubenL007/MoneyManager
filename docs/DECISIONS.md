@@ -6,7 +6,7 @@ Por decisão do responsável do projeto, usar compilação, verificações exist
 
 ## Identidade e propriedade dos documentos
 
-Os oito serviços usam a identidade autenticada para filtrar documentos e definir o proprietário nas inserções e substituições. O estado de autenticação tem de estar disponível no momento da operação síncrona. A chave continua a ser `oid` ou, apenas na sua ausência, `NameIdentifier`, na mesma identidade. Um valor vazio ou só com espaços invalida a operação.
+Os oito serviços usam a identidade autenticada para filtrar documentos e definir o proprietário nas inserções e substituições. Os serviços aguardam o estado de autenticação antes de consultar ou gravar dados. Cancelar uma leitura pendente interrompe a espera dessa operação e mantém o login em curso. A chave continua a ser `oid` ou, apenas na sua ausência, `NameIdentifier`, na mesma identidade. Um valor vazio ou só com espaços invalida a operação.
 
 Não houve migração de dados. Antes de alterar a chave, verificar os tenants aceites e a correspondência com os documentos existentes. Os [testes de isolamento](MAINTENANCE.md) cobrem utilizadores com identificadores distintos.
 

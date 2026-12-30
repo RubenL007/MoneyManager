@@ -31,7 +31,7 @@ namespace MoneyManager.Data.Services.Configuration
         public Task<ResponseData> UpdateConfigurationAsync(ConfigurationModel configuration, CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var existing = await FindForOwnerAsync(userId, cancellationToken);
                 if (existing?.Id != configuration.Id) return ResponseData.Failure("Configuration not found.");
 
@@ -52,14 +52,14 @@ namespace MoneyManager.Data.Services.Configuration
         public Task<ResponseData<ConfigurationModel?>> FindConfigurationAsync(CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData<ConfigurationModel?>>(async () =>
             {
-                var data = await FindForOwnerAsync(await _userAuthentication.GetCurrentUserIdAsync(), cancellationToken);
+                var data = await FindForOwnerAsync(await _userAuthentication.GetCurrentUserIdAsync(cancellationToken), cancellationToken);
                 return new ResponseData<ConfigurationModel?> { Data = data };
             });
 
         public Task<ResponseData<ConfigurationModel>> GetConfigurationAsync(CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData<ConfigurationModel>>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var existing = await FindForOwnerAsync(userId, cancellationToken);
                 if (existing is not null) return new ResponseData<ConfigurationModel> { Data = existing };
 

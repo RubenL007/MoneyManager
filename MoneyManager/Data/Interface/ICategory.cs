@@ -5,10 +5,10 @@ namespace MoneyManager.Data.Interface
 {
     public interface ICategory
     {
-        ResponseData CreateCategory(CategoryModel category);
-        ResponseData UpdateCategory(CategoryModel category);
-        ResponseData<CategoryModel> GetCategory(Guid id);
+        Task<ResponseData> CreateCategoryAsync(CategoryModel category, CancellationToken cancellationToken = default);
+        Task<ResponseData> UpdateCategoryAsync(CategoryModel category, CancellationToken cancellationToken = default);
+        Task<ResponseData<CategoryModel>> GetCategoryAsync(Guid id, CancellationToken cancellationToken = default);
         Task<ResponseData<List<CategoryModel>>> SearchCategoriesAsync(CancellationToken cancellationToken = default);
-        ResponseData DeleteCategory(Guid id);
+        Task<ResponseData> DeleteCategoryAsync(Guid id, CancellationToken cancellationToken = default);
     }
 }

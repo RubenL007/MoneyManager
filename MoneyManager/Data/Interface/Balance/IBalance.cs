@@ -7,8 +7,8 @@ namespace MoneyManager.Data.Interface
     {
         Task<ResponseData> CreateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default);
         Task<ResponseData> UpdateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default);
-        ResponseData<BalanceModel> GetBalance(Guid id);
-        ResponseData<List<BalanceModel>> SearchBalances();
-        ResponseData DeleteBalance(Guid id);
+        Task<ResponseData<BalanceModel>> GetBalanceAsync(Guid id, CancellationToken cancellationToken = default);
+        Task<ResponseData<List<BalanceModel>>> SearchBalancesAsync(CancellationToken cancellationToken = default);
+        Task<ResponseData> DeleteBalanceAsync(Guid id, CancellationToken cancellationToken = default);
     }
 }

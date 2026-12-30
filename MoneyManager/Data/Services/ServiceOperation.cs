@@ -6,18 +6,6 @@ namespace MoneyManager.Data.Services;
 
 public sealed class ServiceOperation(ILogger<ServiceOperation> logger)
 {
-    internal T Run<T>(Func<T> operation) where T : ResponseData, new()
-    {
-        try
-        {
-            return operation();
-        }
-        catch (Exception ex) when (IsExpected(ex))
-        {
-            return Failure<T>(ex);
-        }
-    }
-
     internal async Task<T> RunAsync<T>(Func<Task<T>> operation) where T : ResponseData, new()
     {
         try

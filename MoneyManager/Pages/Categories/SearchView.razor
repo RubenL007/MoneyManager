@@ -2,9 +2,16 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject ICategory categoryService
 @inject NavigationManager navigationManager
+
+@if (Loading)
+{
+    <p role="status">Loading...</p>
+    return;
+}
 
 @if (loadError is not null)
 {
@@ -12,10 +19,11 @@
     return;
 }
 
+<fieldset disabled="@Saving">
 <DefaultHeaderComponent Title="Categories"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
-                        SaveOnClick=@(x => UpdateCategories())>
+                        SaveOnClick=@(x => RunWriteAsync(UpdateCategories))>
     @* <ExtraRightContent>
         <AutoExportButton Data=@Categories />
     </ExtraRightContent> *@
@@ -26,7 +34,7 @@
                     FieldError="@((item, field) => field == nameof(CategoryModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
-                    DeleteRowMethod=@(row => DeleteCategory(row))
+                    DeleteRowMethod=@(row => RunWriteAsync(() => DeleteCategory(row)))
                     PropertiesNotShown=@(new () {
                         typeof(CategoryModel).GetProperty(nameof(CategoryModel.Expenses)), 
                         typeof(CategoryModel).GetProperty(nameof(CategoryModel.TotalSpent))
@@ -42,13 +50,15 @@
                     }
                 </div>
                 <div class="col">
-                    <ButtonComponent OnClick=@(x=> AddNewCategory())
+                    <ButtonComponent OnClick=@(x=> RunWriteAsync(AddNewCategory))
                                      ButtonType=@ButtonTypeEnum.Add />
                 </div>
             </div>
         </EditForm>
     </FooterTools>
 </AutoTableComponent>
+
+</fieldset>
 
 @code {
     private string? loadError;
@@ -61,22 +71,16 @@
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
-    #region Task OnInitializedAsync()
-    protected override async Task OnInitializedAsync()
-    {
-        await SearchCategories();
-        await base.OnInitializedAsync();
-    }
+    #region Task LoadAsync()
+    protected override Task LoadAsync() => SearchCategories();
     #endregion
 
     #region Task SearchCategories()
     private async Task SearchCategories()
     {
-        if (!Notifications.TryRead(await categoryService.SearchCategoriesAsync(), out var categories, out loadError)) return;
+        if (!Notifications.TryRead(await ReadAsync(categoryService.SearchCategoriesAsync), out var categories, out loadError)) return;
         Categories = categories;
         originals.Reset(Categories);
-        StateHasChanged();
-        await Task.CompletedTask;
     }
     #endregion
 
@@ -86,11 +90,10 @@
         showNameError = EntryValidation.Name(Category.Name) is not null;
         if (!showNameError)
         {
-            if (!Notifications.ShowResponse(categoryService.CreateCategory(Category))) return;
+            if (!Notifications.ShowResponse(await categoryService.CreateCategoryAsync(Category))) return;
             Category = new();
             await SearchCategories();
         }
-        await Task.CompletedTask;
     }
     #endregion
 
@@ -100,21 +103,19 @@
         if (Categories.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var category in Categories.Where(originals.HasChanges))
         {
-            if (!Notifications.ShowResponse(categoryService.UpdateCategory(category))) return;
+            if (!Notifications.ShowResponse(await categoryService.UpdateCategoryAsync(category))) return;
             originals.Capture(category);
         }
         await SearchCategories();
         ViewMode = ViewModeEnum.View;
-        await Task.CompletedTask;
     }
     #endregion
 
     #region Task DeleteCategory(CategoryModel category)
     private async Task DeleteCategory(CategoryModel category)
     {
-        if (!Notifications.ShowResponse(categoryService.DeleteCategory(category.Id))) return;
+        if (!Notifications.ShowResponse(await categoryService.DeleteCategoryAsync(category.Id))) return;
         await SearchCategories();
-        await Task.CompletedTask;
     }
     #endregion
 }

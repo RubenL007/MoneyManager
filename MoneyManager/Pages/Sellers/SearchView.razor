@@ -2,9 +2,16 @@
 @using MoneyManager.Data.Interface
 @using MoneyManager.Data.Models
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject ISeller sellerService
 @inject NavigationManager navigationManager
+
+@if (Loading)
+{
+    <p role="status">Loading...</p>
+    return;
+}
 
 @if (loadError is not null)
 {
@@ -12,10 +19,11 @@
     return;
 }
 
+<fieldset disabled="@Saving">
 <DefaultHeaderComponent Title="Sellers"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
-                        SaveOnClick=@(x => UpdateSellers())>
+                        SaveOnClick=@(x => RunWriteAsync(UpdateSellers))>
     <ExtraRightContent>
         <AutoExportButton Data=@Sellers />
     </ExtraRightContent>
@@ -26,7 +34,7 @@
                     FieldError="@((item, field) => field == nameof(SellerModel.Name) ? EntryValidation.Name(item.Name) : null)"
                     ViewMode=@ViewMode
                     IsEditableTable=@(ViewMode == ViewModeEnum.View ? false : true)
-                    DeleteRowMethod=@(row => DeleteSeller(row))>
+                    DeleteRowMethod=@(row => RunWriteAsync(() => DeleteSeller(row)))>
     <FooterTools>
         <EditForm Model=@Seller>
             <div class="row d-flex align-items-center">
@@ -38,13 +46,15 @@
                     }
                 </div>
                 <div class="col">
-                    <ButtonComponent OnClick=@(x=> CreateSeller())
+                    <ButtonComponent OnClick=@(x=> RunWriteAsync(CreateSeller))
                                      ButtonType=@ButtonTypeEnum.Add />
                 </div>
             </div>
         </EditForm>
     </FooterTools>
 </AutoTableComponent>
+
+</fieldset>
 
 @code {
     private string? loadError;
@@ -57,22 +67,16 @@
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
-    #region Task OnInitializedAsync()
-    protected override async Task OnInitializedAsync()
-    {
-        await SearchSellers();
-        await base.OnInitializedAsync();
-    }
+    #region Task LoadAsync()
+    protected override Task LoadAsync() => SearchSellers();
     #endregion
 
     #region Task SearchSellers()
     private async Task SearchSellers()
     {
-        if (!Notifications.TryRead(await sellerService.SearchSellersAsync(), out var sellers, out loadError)) return;
+        if (!Notifications.TryRead(await ReadAsync(sellerService.SearchSellersAsync), out var sellers, out loadError)) return;
         Sellers = sellers;
         originals.Reset(Sellers);
-        StateHasChanged();
-        await Task.CompletedTask;
     }
     #endregion
 
@@ -82,11 +86,10 @@
         showNameError = EntryValidation.Name(Seller.Name) is not null;
         if (!showNameError)
         {
-            if (!Notifications.ShowResponse(sellerService.CreateSeller(Seller))) return;
+            if (!Notifications.ShowResponse(await sellerService.CreateSellerAsync(Seller))) return;
             Seller = new();
             await SearchSellers();
         }
-        await Task.CompletedTask;
     }
     #endregion
 
@@ -96,21 +99,19 @@
         if (Sellers.Any(item => EntryValidation.Name(item.Name) is not null && originals.HasChanges(item))) return;
         foreach (var seller in Sellers.Where(originals.HasChanges))
         {
-            if (!Notifications.ShowResponse(sellerService.UpdateSeller(seller))) return;
+            if (!Notifications.ShowResponse(await sellerService.UpdateSellerAsync(seller))) return;
             originals.Capture(seller);
         }
         await SearchSellers();
         ViewMode = ViewModeEnum.View;
-        await Task.CompletedTask;
     }
     #endregion
 
     #region Task DeleteSeller(SellerModel seller)
     private async Task DeleteSeller(SellerModel seller)
     {
-        if (!Notifications.ShowResponse(sellerService.DeleteSeller(seller.Id))) return;
+        if (!Notifications.ShowResponse(await sellerService.DeleteSellerAsync(seller.Id))) return;
         await SearchSellers();
-        await Task.CompletedTask;
     }
     #endregion
 }

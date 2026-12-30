@@ -5,6 +5,7 @@
 @using MoneyManager.Data.Models.Configuration
 @using MoneyManager.Data.Models.Subscriptions
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject MoneyManager.Data.Interface.Configuration.IConfiguration configurationService
 @inject ICategory categoryService
@@ -12,17 +13,24 @@
 @inject IAccount accountService
 @inject ISeller sellerService
 
+@if (Loading)
+{
+    <p role="status">Loading...</p>
+    return;
+}
+
 @if (error is not null)
 {
     <p role="alert">@error</p>
     return;
 }
 
+<fieldset disabled="@Saving">
 <EditForm Model=@Configuration>
     <CardComponent>
         <DefaultHeaderComponent Title="Define the values that new Month Sheets will be created with"
                                 EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
-                                SaveOnClick=@(x => UpdateAllAsync())
+                                SaveOnClick=@(x => RunWriteAsync(UpdateAllAsync))
                                 ViewMode=@ViewMode />
         <div class="row">
             <div class="col">
@@ -80,6 +88,8 @@
                         })
                     EnumsTypes=@(new(){ typeof(RecurringUnitEnum) }) />
 
+</fieldset>
+
 @code {
     #region Properties
     private string? error;
@@ -94,10 +104,10 @@
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
-    #region Task OnInitializedAsync()
-    protected override async Task OnInitializedAsync()
+    #region Task LoadAsync()
+    protected override async Task LoadAsync()
     {
-        if (!Notifications.TryRead(await configurationService.GetConfigurationAsync(), out var configuration, out error)) return;
+        if (!Notifications.TryRead(await ReadAsync(configurationService.GetConfigurationAsync), out var configuration, out error)) return;
         Configuration = configuration;
         originalConfiguration.Capture(Configuration);
         await SearchCategories();
@@ -114,7 +124,7 @@
     #region Task SearchCategories()
     private async Task SearchCategories()
     {
-        if (!Notifications.TryRead(await categoryService.SearchCategoriesAsync(), out var categoriesBase, out error)) return;
+        if (!Notifications.TryRead(await ReadAsync(categoryService.SearchCategoriesAsync), out var categoriesBase, out error)) return;
         Categories.Clear();
         foreach (var catBase in categoriesBase)
         {
@@ -124,7 +134,6 @@
                 Name = catBase.Name,
             });
         }
-        await Task.CompletedTask;
     }
     #endregion
     #endregion
@@ -133,28 +142,25 @@
     #region Task SearchAccounts()
     private async Task SearchAccounts()
     {
-        if (!Notifications.TryRead(await accountService.SearchAccountsAsync(), out var accounts, out error)) return;
+        if (!Notifications.TryRead(await ReadAsync(accountService.SearchAccountsAsync), out var accounts, out error)) return;
         Accounts = accounts;
-        await Task.CompletedTask;
     }
     #endregion
 
     #region Task SearchSellers()
     private async Task SearchSellers()
     {
-        if (!Notifications.TryRead(await sellerService.SearchSellersAsync(), out var sellers, out error)) return;
+        if (!Notifications.TryRead(await ReadAsync(sellerService.SearchSellersAsync), out var sellers, out error)) return;
         Sellers = sellers;
-        await Task.CompletedTask;
     }
     #endregion
 
     #region Task SearchSubscriptionsAsync()
     public async Task SearchSubscriptionsAsync()
     {
-        if (!Notifications.TryRead(await subscriptionService.SearchSubscriptionsAsync(), out var subscriptions, out error)) return;
+        if (!Notifications.TryRead(await ReadAsync(subscriptionService.SearchSubscriptionsAsync), out var subscriptions, out error)) return;
         Subscriptions = subscriptions;
         originalSubscriptions.Reset(Subscriptions);
-        await Task.CompletedTask;
     }
     #endregion
 
@@ -164,14 +170,13 @@
         foreach (var sub in Subscriptions.Where(originalSubscriptions.HasChanges))
         {
             var response = originalSubscriptions.IsNew(sub)
-                ? subscriptionService.CreateSubscription(sub)
-                : subscriptionService.UpdateSubscription(sub);
+                ? await subscriptionService.CreateSubscriptionAsync(sub)
+                : await subscriptionService.UpdateSubscriptionAsync(sub);
             if (!Notifications.ShowResponse(response)) return;
             originalSubscriptions.Capture(sub);
         }
         await SearchSubscriptionsAsync();
         ViewMode = ViewModeEnum.View;
-        await Task.CompletedTask;
     }
     #endregion
     #endregion

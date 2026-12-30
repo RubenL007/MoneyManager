@@ -37,7 +37,7 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData> CreateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 balance.Date = BalanceModel.NormalizeDate(balance.Date);
                 // DateTimeOffset stores local ticks in the document or in the first item of a legacy array.
                 var start = balance.Date.Ticks;
@@ -68,7 +68,7 @@ namespace MoneyManager.Data.Services
         public Task<ResponseData> UpdateBalanceAsync(BalanceModel balance, CancellationToken cancellationToken = default) =>
             _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = await _userAuthentication.GetCurrentUserIdAsync();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
                 var filter = Builders<BalanceModel>.Filter;
                 var legacyDate = filter.Eq("Date.0", balance.Date.Ticks)
                     & filter.Eq("Date.1", (int)balance.Date.Offset.TotalMinutes);
@@ -80,35 +80,36 @@ namespace MoneyManager.Data.Services
                 return result.MatchedCount == 1 ? new ResponseData() : ResponseData.Failure("Balance not found.");
             });
 
-        #region BalanceModel GetBalance(Guid id)
-        public ResponseData<BalanceModel> GetBalance(Guid id) =>
-            _operations.Run<ResponseData<BalanceModel>>(() =>
+        #region GetBalanceAsync
+        public Task<ResponseData<BalanceModel>> GetBalanceAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<BalanceModel>>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
 
-                var item = _balancesCollection.Find(a => a.UserId == userId
-                                                  && a.Id == id).FirstOrDefault();
+                var item = await _balancesCollection.Find(a => a.UserId == userId
+                                                  && a.Id == id).FirstOrDefaultAsync(cancellationToken);
                 return ResponseData<BalanceModel>.Required(item, "Balance not found.");
             });
         #endregion
 
-        #region List<BalanceModel> SearchBalances()
-        public ResponseData<List<BalanceModel>> SearchBalances() =>
-            _operations.Run<ResponseData<List<BalanceModel>>>(() =>
+        #region SearchBalancesAsync
+        public Task<ResponseData<List<BalanceModel>>> SearchBalancesAsync(CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData<List<BalanceModel>>>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
 
-                var data = _balancesCollection.Find(a => a.UserId == userId).ToList().OrderByDescending(b => b.Date.Date).ToList();
+                var data = await _balancesCollection.Find(a => a.UserId == userId).ToListAsync(cancellationToken);
+                data = data.OrderByDescending(b => b.Date.Date).ToList();
                 return new ResponseData<List<BalanceModel>> { Data = data };
             });
         #endregion
 
-        #region DeleteBalance(Guid id)
-        public ResponseData DeleteBalance(Guid id) =>
-            _operations.Run<ResponseData>(() =>
+        #region DeleteBalanceAsync
+        public Task<ResponseData> DeleteBalanceAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _operations.RunAsync<ResponseData>(async () =>
             {
-                var userId = _userAuthentication.GetCurrentUserId();
-                var result = _balancesCollection.DeleteOne(item => item.UserId == userId && item.Id == id);
+                var userId = await _userAuthentication.GetCurrentUserIdAsync(cancellationToken);
+                var result = await _balancesCollection.DeleteOneAsync(item => item.UserId == userId && item.Id == id, cancellationToken: cancellationToken);
                 return result.DeletedCount == 1 ? new ResponseData() : ResponseData.Failure("Balance not found.");
             });
         #endregion

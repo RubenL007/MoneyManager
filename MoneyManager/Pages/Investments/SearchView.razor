@@ -3,9 +3,16 @@
 @using MoneyManager.Data.Interface.Investments
 @using MoneyManager.Data.Models.Investments 
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject IInvestment investmentService
 @inject NavigationManager navigationManager
+
+@if (Loading)
+{
+    <p role="status">Loading...</p>
+    return;
+}
 
 @if (loadError is not null)
 {
@@ -13,6 +20,7 @@
     return;
 }
 
+<fieldset disabled="@Saving">
 <DefaultHeaderComponent Title="Investments">
     <ExtraRightContent>
         <AutoExportButton Data=@Investments />
@@ -33,13 +41,15 @@
                     }
                 </div>
                 <div class="col">
-                    <ButtonComponent OnClick=@(x => CreateInvestment())
+                    <ButtonComponent OnClick=@(x => RunWriteAsync(CreateInvestment))
                                      ButtonType=@ButtonTypeEnum.Add />
                 </div>
             </div>
         </EditForm>
     </FooterTools>
 </AutoTableComponent>
+
+</fieldset>
 
 @code {
     private string? loadError;
@@ -50,21 +60,15 @@
     List<InvestmentModel> Investments = new();
     #endregion
 
-    #region Task OnInitializedAsync()
-    protected override async Task OnInitializedAsync()
-    {
-        await SearchInvestments();
-        await base.OnInitializedAsync();
-    }
+    #region Task LoadAsync()
+    protected override Task LoadAsync() => SearchInvestments();
     #endregion
 
     #region Task SearchInvestments()
     private async Task SearchInvestments()
     {
-        if (!Notifications.TryRead(investmentService.SearchInvestments(), out var investments, out loadError)) return;
+        if (!Notifications.TryRead(await ReadAsync(investmentService.SearchInvestmentsAsync), out var investments, out loadError)) return;
         Investments = investments;
-        StateHasChanged();
-        await Task.CompletedTask;
     }
     #endregion
 
@@ -74,11 +78,10 @@
         showNameError = EntryValidation.Name(NewInvestment.Name) is not null;
         if (!showNameError)
         {
-            if (!Notifications.ShowResponse(investmentService.CreateInvestment(NewInvestment))) return;
+            if (!Notifications.ShowResponse(await investmentService.CreateInvestmentAsync(NewInvestment))) return;
             NewInvestment = new();
             await SearchInvestments();
         }
-        await Task.CompletedTask;
     }
     #endregion
 

@@ -5,10 +5,10 @@ namespace MoneyManager.Data.Interface
 {
     public interface IAccount
     {
-        ResponseData CreateAccount(AccountModel account);
-        ResponseData UpdateAccount(AccountModel account);
-        ResponseData<AccountModel> GetAccount(Guid id);
+        Task<ResponseData> CreateAccountAsync(AccountModel account, CancellationToken cancellationToken = default);
+        Task<ResponseData> UpdateAccountAsync(AccountModel account, CancellationToken cancellationToken = default);
+        Task<ResponseData<AccountModel>> GetAccountAsync(Guid id, CancellationToken cancellationToken = default);
         Task<ResponseData<List<AccountModel>>> SearchAccountsAsync(CancellationToken cancellationToken = default);
-        ResponseData DeleteAccount(Guid id);
+        Task<ResponseData> DeleteAccountAsync(Guid id, CancellationToken cancellationToken = default);
     }
 }

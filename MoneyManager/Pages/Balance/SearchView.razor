@@ -3,9 +3,16 @@
 @using MoneyManager.Data.Models
 @using MoneyManager.Data.Models.Balance
 
+@inherits DataPage
 @inject Radzen.NotificationService Notifications
 @inject IBalance BalanceService
 @inject NavigationManager navigationManager
+
+@if (Loading)
+{
+    <p role="status">Loading...</p>
+    return;
+}
 
 @if (loadError is not null)
 {
@@ -13,10 +20,11 @@
     return;
 }
 
+<fieldset disabled="@Saving">
 <DefaultHeaderComponent Title="Balance"
                         ViewMode=@ViewMode
                         EditOnClick=@(x => ViewMode = ViewMode == ViewModeEnum.View ? ViewModeEnum.Edit : ViewModeEnum.View)
-                        SaveOnClick=@(x => UpdateBalances())>
+                        SaveOnClick=@(x => RunWriteAsync(UpdateBalances))>
 </DefaultHeaderComponent>
 
 @if (hasDuplicates)
@@ -54,10 +62,10 @@
 {
     <div class="row d-flex align-items-center mt-2">
         <div class="col-auto">
-            <ButtonComponent OnClick=@(x => AddNewBalance())
+            <ButtonComponent OnClick=@(x => RunWriteAsync(AddNewBalance))
                              ButtonType=@ButtonTypeEnum.Add
                              DisplayName="Add New Balance"
-                             ViewMode=@(creating || Balance.Date == default || Balances.Any(b => b.Date.Date == Balance.Date.Date) ? ViewModeEnum.View : ViewMode) />
+                             ViewMode=@(Balance.Date == default || Balances.Any(b => b.Date.Date == Balance.Date.Date) ? ViewModeEnum.View : ViewMode) />
         </div>
         <div class="col-auto">
             <EditForm Model=@Balance>
@@ -78,7 +86,7 @@
                         <span class="fw-bold">@balance.Date.ToString("d")</span>
                     </div>
                     <div class="col-auto">
-                        <ButtonComponent OnClick=@(() => DeleteBalance(balance))
+                        <ButtonComponent OnClick=@(() => RunWriteAsync(() => DeleteBalance(balance)))
                                          Color=@ColorsEnum.danger
                                          IconClass="oi oi-trash"
                                          Tooltip="Delete this Balance"
@@ -115,6 +123,8 @@
     }
 </div>
 
+</fieldset>
+
 @code {
     private string? loadError;
 
@@ -126,18 +136,14 @@
     ViewModeEnum ViewMode = ViewModeEnum.View;
     #endregion
 
-    #region Task OnInitializedAsync()
-    protected override async Task OnInitializedAsync()
-    {
-        await SearchBalances();
-        await base.OnInitializedAsync();
-    }
+    #region Task LoadAsync()
+    protected override Task LoadAsync() => SearchBalances();
     #endregion
 
     #region Task SearchBalances()
     private async Task SearchBalances()
     {
-        if (!Notifications.TryRead(BalanceService.SearchBalances(), out var balances, out loadError)) return;
+        if (!Notifications.TryRead(await ReadAsync(BalanceService.SearchBalancesAsync), out var balances, out loadError)) return;
         Balances = balances;
         originals.Reset(Balances);
         hasDuplicates = Balances.GroupBy(b => b.Date.Date).Any(g => g.Count() > 1);
@@ -167,32 +173,20 @@
                     .ToList();
             }
         }
-
-        StateHasChanged();
-        await Task.CompletedTask;
     }
     #endregion
 
     private bool hasDuplicates;
-    private bool creating;
 
     private async Task AddNewBalance()
     {
-        if (creating || Balance.Date == default) return;
-        creating = true;
-        try
-        {
-            var balance = new BalanceModel { Date = Balance.Date };
-            if (!Notifications.ShowResponse(await BalanceService.CreateBalanceAsync(balance))) return;
+        if (Balance.Date == default) return;
+        var balance = new BalanceModel { Date = Balance.Date };
+        if (!Notifications.ShowResponse(await BalanceService.CreateBalanceAsync(balance))) return;
 
-            Balances.Add(balance);
-            originals.Capture(balance);
-            Balances = Balances.OrderByDescending(b => b.Date.Date).ToList();
-        }
-        finally
-        {
-            creating = false;
-        }
+        Balances.Add(balance);
+        originals.Capture(balance);
+        Balances = Balances.OrderByDescending(b => b.Date.Date).ToList();
     }
 
     #region Task UpdateBalances()
@@ -206,16 +200,14 @@
         }
         await SearchBalances();
         ViewMode = ViewModeEnum.View;
-        await Task.CompletedTask;
     }
     #endregion
 
     #region Task DeleteBalance(BalanceModel balance)
     private async Task DeleteBalance(BalanceModel balance)
     {
-        if (!Notifications.ShowResponse(BalanceService.DeleteBalance(balance.Id))) return;
+        if (!Notifications.ShowResponse(await BalanceService.DeleteBalanceAsync(balance.Id))) return;
         await SearchBalances();
-        await Task.CompletedTask;
     }
     #endregion
 

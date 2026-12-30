@@ -6,33 +6,24 @@
     <label>@DisplayName</label>
 }
 
-<select @bind=@InternalSelectedItemID
-        @onclick=@ChangeSelectedItem
+<select @bind="selectedId"
+        @bind:after="ChangeSelectedItemAsync"
         id=@Id
-        disabled=@(ViewMode == ViewModeEnum.Edit ? false : true)>
-    @if (SelectedItem != null)
-    {
-        var idProperty = SelectedItem.GetType().GetProperty("Id");
-        var nameProperty = SelectedItem.GetType().GetProperty("Name");
-        var idValue = idProperty != null ? idProperty.GetValue(SelectedItem, null)?.ToString() : string.Empty;
-        var nameValue = nameProperty != null ? nameProperty.GetValue(SelectedItem, null)?.ToString() : string.Empty;
-
-        <option value="@idValue">@nameValue</option>
-    }
-    else
+        disabled=@(ViewMode != ViewModeEnum.Edit)>
+    @if (SelectedItem is null)
     {
         <option value=""></option>
     }
-    @if (Items.Any())
+    else if (!Items.Any(item => GetId(item) == selectedId))
     {
-        foreach (var item in Items)
+        @* Keep a saved selection visible even if it is no longer in the list. *@
+        <option value="@selectedId">@GetName(SelectedItem)</option>
+    }
+    @foreach (var item in Items)
+    {
+        if (item is not null)
         {
-            if (item != null)
-            {
-                <option value="@item.GetType().GetProperty("Id")?.GetValue(item, null)">
-                    @item.GetType().GetProperty("Name")?.GetValue(item, null)
-                </option>
-            }
+            <option value="@GetId(item)">@GetName(item)</option>
         }
     }
 </select>
@@ -42,17 +33,7 @@
     #region Internal Properties
     private string Id = Guid.NewGuid().ToString();
 
-    #region InternalSelectedItemID
-    string internalSelectedItemID = null!;
-    string InternalSelectedItemID
-    {
-        get => internalSelectedItemID;
-        set
-        {
-            internalSelectedItemID = value;
-        }
-    }
-    #endregion
+    private string? selectedId;
     #endregion
 
     #region Parameters
@@ -72,19 +53,20 @@
     public ViewModeEnum ViewMode { get; set; } = ViewModeEnum.View;
     #endregion
 
-    #region ChangeSelectedItem()
-    private async Task ChangeSelectedItem()
-    {
-        if (!string.IsNullOrWhiteSpace(InternalSelectedItemID))
-        {
-            var selectedItem = Items.FirstOrDefault(item => item?.GetType().GetProperty("Id")!.GetValue(item, null)?.ToString() == InternalSelectedItemID);
+    protected override void OnParametersSet() => selectedId = GetId(SelectedItem) ?? string.Empty;
 
-            if (selectedItem != null)
-            {
-                SelectedItem = selectedItem;
-                await SelectedItemChanged.InvokeAsync(SelectedItem);
-            }
-        }
+    private static string? GetId(TValue? item) =>
+        item?.GetType().GetProperty("Id")?.GetValue(item)?.ToString();
+
+    private static string? GetName(TValue item) =>
+        item?.GetType().GetProperty("Name")?.GetValue(item)?.ToString();
+
+    private async Task ChangeSelectedItemAsync()
+    {
+        if (string.IsNullOrEmpty(selectedId) || selectedId == GetId(SelectedItem)) return;
+
+        var item = Items.FirstOrDefault(option => GetId(option) == selectedId);
+        if (item is not null)
+            await SelectedItemChanged.InvokeAsync(item);
     }
-    #endregion
 }

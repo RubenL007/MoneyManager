@@ -157,7 +157,11 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 #### 18. Corrigir estados da interface, seleção e acessibilidade
 
-**Código.** [InputSelectComponent](../MoneyManager/Shared/Components/InputSelectComponent.razor) separa a seleção do evento de clique e não aguarda o callback. A [tabela dinâmica](../MoneyManager/Shared/Components/Table/AutoTableComponent.razor) usa células clicáveis e ainda apresenta texto de diagnóstico no ramo das listas. A vista de saldos não recalcula as séries por conta ao adicionar um saldo e só as limpa se ainda existirem saldos.
+**18.1 — Implementado, em revisão.** O [InputSelectComponent](../MoneyManager/Shared/Components/InputSelectComponent.razor) usa `@bind:after` para comunicar a alteração uma vez. Sincroniza a seleção recebida da página, evita repetir a opção selecionada e mantém visível um registo guardado que já não consta da lista.
+
+**Regressão do 18.1.** Passaram 21 verificações no renderizador Blazor com contas, categorias e objetos da tabela. No navegador, mudar de conta com rato e teclado, guardar e reabrir. Adicionar uma categoria à folha e confirmar que o seletor fica vazio e permite escolher a seguinte.
+
+**Pendente.** A [tabela dinâmica](../MoneyManager/Shared/Components/Table/AutoTableComponent.razor) usa células clicáveis e ainda apresenta texto de diagnóstico no ramo das listas. A vista de saldos não recalcula as séries por conta ao adicionar um saldo e só as limpa se ainda existirem saldos.
 
 **Aceitação.** Testar rato, teclado e ecrã estreito. Confirmar que mudar e limpar uma seleção atualiza o modelo uma vez. Dar nome acessível aos botões de ícone, associar rótulos aos campos e indicar carregamento, sucesso e erro. Confirmar eliminações persistentes e avisar antes de abandonar edições. Comparar gráfico e tabela após criar, editar e apagar o último saldo.
 

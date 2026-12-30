@@ -163,7 +163,9 @@ Na versão auditada, a ativação apagava dados pessoais. O [botão de demonstra
 
 **18.2 — Implementado, em revisão.** Removido o texto de diagnóstico das listas na [tabela dinâmica](../MoneyManager/Shared/Components/Table/AutoTableComponent.razor). No renderizador Blazor, editar uma linha com uma lista e confirmar que o seletor e o valor selecionado continuam visíveis sem o prefixo `A:` nem os nomes técnicos das opções.
 
-**Pendente.** A tabela dinâmica usa células clicáveis. A vista de saldos não recalcula as séries por conta ao adicionar um saldo e só as limpa se ainda existirem saldos.
+**18.3 — Implementado, em revisão.** A [vista de saldos](../MoneyManager/Pages/Balance/SearchView.razor) recalcula as séries por conta após carregar e adicionar saldos, sem nova consulta ao adicionar. O recarregamento após guardar ou eliminar usa o mesmo cálculo. Reproduzidos e corrigidos os dois desvios com um serviço simulado. Para repetir, criar saldos fora de ordem, editar um valor decimal e apagar até ao último saldo. Comparar as datas e os valores das séries com a tabela e confirmar que o gráfico fica sem séries por conta.
+
+**Pendente.** A tabela dinâmica usa células clicáveis.
 
 **Aceitação.** Testar rato, teclado e ecrã estreito. Confirmar que mudar e limpar uma seleção atualiza o modelo uma vez. Dar nome acessível aos botões de ícone, associar rótulos aos campos e indicar carregamento, sucesso e erro. Confirmar eliminações persistentes e avisar antes de abandonar edições. Comparar gráfico e tabela após criar, editar e apagar o último saldo.
 

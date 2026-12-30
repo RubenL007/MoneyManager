@@ -147,34 +147,27 @@
         Balances = balances;
         originals.Reset(Balances);
         hasDuplicates = Balances.GroupBy(b => b.Date.Date).Any(g => g.Count() > 1);
-        if (Balances.Any())
-        {
-            ChartAccounts.Clear();
-
-            ChartAccounts = Balances.SelectMany(b => b.Accounts)
-                                    .GroupBy(a => a.Id)
-                                    .Select(g => new ChartAccountModel
-                                        {
-                                            AccountId = g.Key,
-                                            AccountName = g.First().Name,
-                                        }).ToList();
-
-            foreach (var chartAccount in ChartAccounts)
-            {
-                chartAccount.AccountBalances = Balances
-                    .SelectMany(b => b.Accounts
-                        .Where(a => a.Id == chartAccount.AccountId)
-                        .Select(a => new ChartAccountBalanceModel
-                            {
-                                TotalValue = a.Value,
-                                Date = b.ChartDate
-                            }))
-                    .OrderBy(x => x.Date)
-                    .ToList();
-            }
-        }
+        RefreshChartAccounts();
     }
     #endregion
+
+    private void RefreshChartAccounts()
+    {
+        ChartAccounts = Balances
+            .SelectMany(balance => balance.Accounts, (balance, account) => new { balance.ChartDate, Account = account })
+            .GroupBy(point => point.Account.Id)
+            .Select(group => new ChartAccountModel
+            {
+                AccountId = group.Key,
+                AccountName = group.First().Account.Name,
+                AccountBalances = group.OrderBy(point => point.ChartDate)
+                    .Select(point => new ChartAccountBalanceModel
+                    {
+                        Date = point.ChartDate,
+                        TotalValue = point.Account.Value
+                    }).ToList()
+            }).ToList();
+    }
 
     private bool hasDuplicates;
 
@@ -187,6 +180,7 @@
         Balances.Add(balance);
         originals.Capture(balance);
         Balances = Balances.OrderByDescending(b => b.Date.Date).ToList();
+        RefreshChartAccounts();
     }
 
     #region Task UpdateBalances()
